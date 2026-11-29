@@ -4,7 +4,6 @@ import { OrderConfirmation } from "@/components/orders/order-confirmation";
 type OrderConfirmationPageProps = {
   searchParams: Promise<{
     orderId?: string;
-    receipt?: string;
   }>;
 };
 
@@ -39,6 +38,6 @@ async function ConfirmationContent({
     params.orderId && uuidPattern.test(params.orderId) ? params.orderId : "";
 
   return (
-    <OrderConfirmation orderId={orderId} receiptStatus={params.receipt ?? ""} />
+    <OrderConfirmation orderId={orderId} />
   );
 }

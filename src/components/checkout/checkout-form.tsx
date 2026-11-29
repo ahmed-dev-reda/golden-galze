@@ -3,14 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { PaymentProofUpload } from "@/components/checkout/payment-proof-upload";
 import { createOrder } from "@/app/actions/orders";
 import { formatPrice, productName } from "@/lib/format";
 import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order-mode";
-import {
-  buildPaymentProofMessage,
-  buildWhatsAppUrl,
-} from "@/lib/whatsapp";
 import type { PreorderDateOption } from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
@@ -141,32 +136,6 @@ export function CheckoutForm({
       }
       const completedOrder = result;
 
-      const receiptUploaded =
-        "proofUploaded" in completedOrder && completedOrder.proofUploaded;
-      const customerName =
-        typeof formData.get("name") === "string"
-          ? String(formData.get("name")).trim()
-          : "";
-      let whatsappUrl: string | null = null;
-      let whatsappOpened = false;
-
-      // Only after the receipt was uploaded AND linked to the order.
-      if (completedOrder.paymentMethod === "instapay" && receiptUploaded) {
-        whatsappUrl = buildWhatsAppUrl(
-          settings.whatsapp,
-          buildPaymentProofMessage(completedOrder.orderId, customerName),
-        );
-        if (whatsappUrl) {
-          try {
-            whatsappOpened = Boolean(
-              window.open(whatsappUrl, "_blank", "noopener,noreferrer"),
-            );
-          } catch {
-            whatsappOpened = false;
-          }
-        }
-      }
-
       try {
         sessionStorage.setItem(
           confirmationStorageKey,
@@ -176,13 +145,10 @@ export function CheckoutForm({
             deliveryFee: completedOrder.deliveryFee,
             total: completedOrder.total,
             paymentMethod: completedOrder.paymentMethod,
-            receiptUploaded,
+            receiptUploaded: false,
             orderMode: mode,
             fulfillmentDate: selectedFulfillmentDate,
             fulfillmentLabel: selectedFulfillmentLabel,
-            customerName,
-            whatsappUrl,
-            whatsappOpened,
           }),
         );
       } catch (storageError) {
@@ -192,14 +158,8 @@ export function CheckoutForm({
         );
       }
       clearCart();
-      const receiptStatus =
-        completedOrder.paymentMethod === "instapay"
-          ? receiptUploaded
-            ? "uploaded"
-            : "failed"
-          : "not-required";
       router.push(
-        `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&receipt=${receiptStatus}`,
+        `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}`,
       );
     } catch (submitError) {
       console.error("Checkout submission failed.", submitError);
@@ -387,7 +347,6 @@ export function CheckoutForm({
                     {settings.instapayAccount}
                   </b>
                 </p>
-                <PaymentProofUpload required />
               </div>
             )}
           </div>

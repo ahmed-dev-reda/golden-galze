@@ -13,14 +13,3 @@ export function buildWhatsAppUrl(
     ? `${base}?text=${encodeURIComponent(message)}`
     : base;
 }
-
-export function buildPaymentProofMessage(
-  orderId: string,
-  customerName: string,
-): string {
-  const name = customerName.trim() || "عميل جولدن جليز";
-  return (
-    `مرحبًا، أريد تأكيد الطلب رقم ${orderId} باسم ${name}. ` +
-    "لقد أكملت تحويل InstaPay، وسأرفق صورة إثبات التحويل هنا يدويًا."
-  );
-}

@@ -1,18 +1,11 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { isOrderMode } from "@/lib/order-mode";
 import { createClient } from "@/utils/supabase/server";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const phonePattern = /^[+]?[0-9]{8,15}$/;
-const maxUploadSize = 5 * 1024 * 1024;
-const uploadTypes = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-} as const;
 
 export type CreateOrderResult =
   | {
@@ -293,33 +286,6 @@ export async function createOrder(
     };
   }
 
-  let screenshot: File | null = null;
-  let extension: string | null = null;
-  if (paymentMethod === "instapay") {
-    const file = formData.get("screenshot");
-    const fileExtension =
-      file &&
-      typeof file !== "string" &&
-      Object.prototype.hasOwnProperty.call(uploadTypes, file.type)
-        ? uploadTypes[file.type as keyof typeof uploadTypes]
-        : null;
-    if (
-      !file ||
-      typeof file === "string" ||
-      file.size < 1 ||
-      file.size > maxUploadSize ||
-      !fileExtension
-    ) {
-      return {
-        ok: false,
-        message:
-          "ارفع صورة تحويل JPG أو PNG أو WEBP بحجم لا يتجاوز 5 ميجابايت.",
-      };
-    }
-    screenshot = file;
-    extension = fileExtension;
-  }
-
   const supabase = await createClient();
 
   // Early, friendly validation for same-day orders. The RPC must still lock
@@ -405,59 +371,7 @@ export async function createOrder(
     };
   }
 
-  if (paymentMethod === "cash") {
-    return {
-      ok: true,
-      orderId,
-      subtotal,
-      deliveryFee,
-      total,
-      paymentMethod,
-      proofUploaded: false,
-    };
-  }
-
-  const partialResult: CreateOrderResult = {
-    ok: false,
-    orderCreated: true,
-    orderId,
-    subtotal,
-    deliveryFee,
-    total,
-    paymentMethod,
-    message:
-      "تم تسجيل طلبك، لكن تعذر اعتماد صورة التحويل. احتفظ برقم الطلب وتواصل مع المتجر لإكمال الدفع.",
-  };
-  if (!screenshot || !extension) return partialResult;
-
-  const objectPath = `${orderId}/${randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from("payment_proof")
-    .upload(objectPath, screenshot, {
-      contentType: screenshot.type,
-      upsert: false,
-    });
-
-  if (uploadError) {
-    console.error("InstaPay receipt upload failed.", {
-      code: uploadError.name,
-      message: uploadError.message,
-    });
-    return partialResult;
-  }
-
-  const { data: proofMarked, error: markError } = await supabase.rpc(
-    "mark_guest_payment_proof",
-    { p_order_id: orderId },
-  );
-  if (markError || proofMarked !== true) {
-    console.error("InstaPay receipt could not be linked to the order.", {
-      code: markError?.code,
-      message: markError?.message,
-    });
-    return partialResult;
-  }
-
+  // No payment images are uploaded or linked anymore.
   return {
     ok: true,
     orderId,
@@ -465,7 +379,7 @@ export async function createOrder(
     deliveryFee,
     total,
     paymentMethod,
-    proofUploaded: true,
+    proofUploaded: false,
   };
 }
 

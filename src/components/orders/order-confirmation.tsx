@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { formatPrice } from "@/lib/format";
 
 type OrderSummary = {
@@ -14,9 +14,6 @@ type OrderSummary = {
   orderMode?: string;
   fulfillmentDate?: string;
   fulfillmentLabel?: string;
-  customerName?: string;
-  whatsappUrl?: string | null;
-  whatsappOpened?: boolean;
 };
 
 const confirmationStorageKey = "golden-glaze-last-order";
@@ -57,26 +54,14 @@ function parseSummary(value: unknown): OrderSummary | null {
       record.orderMode !== "today" &&
       record.orderMode !== "preorder") ||
     (record.fulfillmentLabel !== undefined &&
-      typeof record.fulfillmentLabel !== "string") ||
-    (record.customerName !== undefined && typeof record.customerName !== "string") ||
-    (record.whatsappUrl !== undefined &&
-      record.whatsappUrl !== null &&
-      typeof record.whatsappUrl !== "string") ||
-    (record.whatsappOpened !== undefined &&
-      typeof record.whatsappOpened !== "boolean")
+      typeof record.fulfillmentLabel !== "string")
   ) {
     return null;
   }
   return record as OrderSummary;
 }
 
-export function OrderConfirmation({
-  orderId,
-  receiptStatus,
-}: {
-  orderId: string;
-  receiptStatus: string;
-}) {
+export function OrderConfirmation({ orderId }: { orderId: string }) {
   const savedSummary = useSyncExternalStore(
     subscribeToStorage,
     getStoredSummary,
@@ -92,26 +77,6 @@ export function OrderConfirmation({
       return null;
     }
   }, [orderId, savedSummary]);
-  const [copyStatus, setCopyStatus] = useState("");
-
-  async function copyOrderDetails() {
-    if (!summary) return;
-    const text = [
-      `رقم الطلب: ${orderId}`,
-      summary.customerName ? `الاسم: ${summary.customerName}` : "",
-      "طريقة الدفع: InstaPay",
-      "صورة التحويل: تم الرفع",
-      "يرجى إرفاق صورة إثبات التحويل في واتساب يدويًا.",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyStatus("تم نسخ بيانات الطلب.");
-    } catch {
-      setCopyStatus("تعذر النسخ تلقائيًا. انسخ رقم الطلب يدويًا.");
-    }
-  }
 
   if (!orderId) {
     return (
@@ -164,11 +129,6 @@ export function OrderConfirmation({
     );
   }
 
-  const receiptFailed =
-    receiptStatus === "failed" &&
-    summary.paymentMethod === "instapay" &&
-    !summary.receiptUploaded;
-
   return (
     <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
       <div className="mx-auto my-5 max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
@@ -195,12 +155,6 @@ export function OrderConfirmation({
           {orderId}
         </p>
 
-        {receiptFailed && (
-          <p className="mb-5 rounded-md bg-[#fff6e8] p-3 text-sm leading-6 text-[#72511f]" role="alert">
-            تم تسجيل الطلب، لكن تعذر اعتماد صورة تحويل InstaPay. يرجى الاحتفاظ برقم الطلب والتواصل مع المتجر لإكمال الدفع.
-          </p>
-        )}
-
         {summary?.orderId === orderId && (
           <div className="mb-5 space-y-2 border-y border-line py-4 text-sm">
             <div className="flex justify-between gap-3">
@@ -219,53 +173,8 @@ export function OrderConfirmation({
               طريقة الدفع:{" "}
               {summary.paymentMethod === "cash"
                 ? "الدفع عند الاستلام"
-                : summary.receiptUploaded
-                  ? "InstaPay - تم رفع الإيصال"
-                  : "InstaPay"}
+                : "InstaPay"}
             </p>
-          </div>
-        )}
-
-        {summary.paymentMethod === "instapay" && summary.receiptUploaded && (
-          <div className="mb-5 rounded-md border border-line bg-page p-3 text-right">
-            {summary.whatsappUrl && summary.whatsappOpened ? (
-              <p className="m-0 text-[13px] leading-6 text-brand">
-                تم فتح واتساب لإرسال إثبات التحويل. صورة الإيصال لا تُررفق
-                تلقائيًا، فأرفقها من جهازك داخل المحادثة.
-              </p>
-            ) : summary.whatsappUrl ? (
-              <>
-                <p className="m-0 text-[13px] leading-6 text-[#72511f]" role="alert">
-                  تعذر فتح واتساب تلقائيًا. اضغط الزر أدناه لإرسال بيانات الطلب،
-                  ثم أرفق صورة الإيصال يدويًا.
-                </p>
-                <a
-                  className="mt-2 inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
-                  href={summary.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  فتح واتساب
-                </a>
-              </>
-            ) : (
-              <p className="m-0 text-[13px] leading-6 text-[#9b2939]" role="alert">
-                رقم واتساب للمتجر غير متوفر حاليًا. انسخ بيانات الطلب وأرسلها
-                للمتجر مع صورة إثبات التحويل.
-              </p>
-            )}
-            <button
-              className="mt-2 inline-flex min-h-9 items-center justify-center rounded-md border border-field-line bg-white px-3 text-[12px] font-semibold text-warm hover:bg-brand-light"
-              type="button"
-              onClick={() => void copyOrderDetails()}
-            >
-              نسخ بيانات الطلب
-            </button>
-            {copyStatus && (
-              <p className="mb-0 mt-1 text-[12px] text-muted" role="status">
-                {copyStatus}
-              </p>
-            )}
           </div>
         )}
 
