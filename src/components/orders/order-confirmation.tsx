@@ -13,6 +13,7 @@ type OrderSummary = {
   receiptUploaded: boolean;
   orderMode?: string;
   fulfillmentDate?: string;
+  fulfillmentLabel?: string;
   customerName?: string;
   whatsappUrl?: string | null;
   whatsappOpened?: boolean;
@@ -55,6 +56,8 @@ function parseSummary(value: unknown): OrderSummary | null {
     (record.orderMode !== undefined &&
       record.orderMode !== "today" &&
       record.orderMode !== "preorder") ||
+    (record.fulfillmentLabel !== undefined &&
+      typeof record.fulfillmentLabel !== "string") ||
     (record.customerName !== undefined && typeof record.customerName !== "string") ||
     (record.whatsappUrl !== undefined &&
       record.whatsappUrl !== null &&
@@ -178,7 +181,8 @@ export function OrderConfirmation({
         <h1 className="mb-2 mt-0 text-2xl font-bold">تم استلام طلبك</h1>
         {summary.orderMode === "preorder" && (
           <p className="mb-3 rounded-md bg-brand-light p-3 text-sm font-semibold text-brand">
-            حجز لبكرة — تاريخ الاستلام: {summary.fulfillmentDate ?? "—"}
+            حجز لبكرة — تاريخ الاستلام:{" "}
+            {summary.fulfillmentLabel ?? summary.fulfillmentDate ?? "—"}
           </p>
         )}
         <p className="mb-3 text-muted">

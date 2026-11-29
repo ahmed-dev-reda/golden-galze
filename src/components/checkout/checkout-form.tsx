@@ -58,12 +58,18 @@ export function CheckoutForm({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const selectedFulfillmentOption =
+    preorderDates.find((option) => option.value === preorderDate) ??
+    preorderDates[1] ??
+    preorderDates[0];
   const selectedFulfillmentDate =
     mode === "preorder"
-      ? (preorderDates.find((option) => option.value === preorderDate)?.value ??
-        preorderDates[0]?.value ??
-        todayDate)
-      : todayDate;
+      ? (selectedFulfillmentOption?.value ?? todayDate)
+      : (preorderDates[0]?.value ?? todayDate);
+  const selectedFulfillmentLabel =
+    mode === "preorder"
+      ? (selectedFulfillmentOption?.label ?? "—")
+      : (preorderDates[0]?.label ?? "—");
 
   const stockIsValid =
     mode === "preorder" ||
@@ -173,6 +179,7 @@ export function CheckoutForm({
             receiptUploaded,
             orderMode: mode,
             fulfillmentDate: selectedFulfillmentDate,
+            fulfillmentLabel: selectedFulfillmentLabel,
             customerName,
             whatsappUrl,
             whatsappOpened,
@@ -210,7 +217,7 @@ export function CheckoutForm({
       </p>
       <div className="mb-5 rounded-lg bg-brand-light px-4 py-3 text-[13px] font-semibold text-brand">
         {ORDER_MODE_LABELS[mode as OrderMode]} — تاريخ الاستلام:{" "}
-        {selectedFulfillmentDate}
+        {selectedFulfillmentLabel}
       </div>
 
       {!settings.orderingEnabled && (

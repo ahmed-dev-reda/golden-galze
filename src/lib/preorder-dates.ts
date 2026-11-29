@@ -1,6 +1,7 @@
 import { cairoBusinessDate } from "./order-mode";
 
-export const MAX_PREORDER_DAYS = 7;
+/** today + the next two days only */
+export const ORDER_DAY_OFFSETS = [0, 1, 2] as const;
 
 export type PreorderDateOption = {
   value: string;
@@ -8,28 +9,17 @@ export type PreorderDateOption = {
   shortLabel: string;
 };
 
-/** Server-side helper: tomorrow through one week ahead, in Egypt time. */
+/** Server-side helper: three selectable days, labelled by weekday name. */
 export function getPreorderDateOptions(): PreorderDateOption[] {
-  return Array.from({ length: MAX_PREORDER_DAYS }, (_, index) => index + 1).map(
-    (days) => {
-      const value = cairoBusinessDate(days);
-      const date = new Date(`${value}T12:00:00Z`);
-      return {
-        value,
-        label: new Intl.DateTimeFormat("ar-EG", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        }).format(date),
-        shortLabel: new Intl.DateTimeFormat("ar-EG", {
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-        }).format(date),
-      };
-    },
-  );
+  return ORDER_DAY_OFFSETS.map((days) => {
+    const value = cairoBusinessDate(days);
+    const date = new Date(`${value}T12:00:00Z`);
+    const label = new Intl.DateTimeFormat("ar-EG", {
+      weekday: "long",
+      timeZone: "UTC",
+    }).format(date);
+    return { value, label, shortLabel: label };
+  });
 }
 
 export function daysBetweenCairoDates(from: string, to: string): number {

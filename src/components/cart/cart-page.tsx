@@ -84,9 +84,9 @@ export function CartPage({
       <div className="mb-4 rounded-lg bg-brand-light px-4 py-3 text-[13px] font-semibold text-brand">
         {ORDER_MODE_LABELS[mode]} — تاريخ الاستلام:{" "}
         {mode === "today"
-          ? todayDate
-          : (preorderDates.find((option) => option.value === preorderDate)?.value ??
-            preorderDates[0]?.value ??
+          ? (preorderDates[0]?.label ?? todayDate)
+          : (preorderDates.find((option) => option.value === preorderDate)?.label ??
+            preorderDates[1]?.label ??
             "—")}
       </div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

@@ -46,6 +46,7 @@ export function OrderModeSelector({
 
   const activePreorderDate =
     preorderDates.find((option) => option.value === preorderDate) ??
+    preorderDates[1] ??
     preorderDates[0];
 
   function choose(next: OrderMode) {
@@ -67,7 +68,7 @@ export function OrderModeSelector({
     mode === "preorder" && preorderDates.length > 0 ? (
       <div className="mt-3" aria-label="تاريخ الاستلام">
         <p className={`mb-1.5 ${"text-[12px] font-semibold text-[#493a34]"}`}>
-          اختار تاريخ الاستلام (حتى أسبوع من اليوم)
+          اختار تاريخ الاستلام
         </p>
         <div className="flex flex-wrap gap-2">
           {preorderDates.map((option) => (
@@ -115,7 +116,9 @@ export function OrderModeSelector({
           ))}
           <p className="m-0 mr-auto text-[12px] text-muted">
             تاريخ الاستلام:{" "}
-            {mode === "today" ? todayDate : (activePreorderDate?.value ?? "—")}
+            {mode === "today"
+              ? (preorderDates[0]?.label ?? todayDate)
+              : (activePreorderDate?.label ?? "—")}
           </p>
         </div>
         {datePicker}
@@ -136,7 +139,7 @@ export function OrderModeSelector({
     >
       <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
       <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
-        اختار دوناتس النهاردة أو احجز لمدة حتى أسبوع قادم. مش هتقدر تخلط بينهم
+        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. مش هتقدر تخلط بينهم
         في نفس الطلب.
       </p>
 
