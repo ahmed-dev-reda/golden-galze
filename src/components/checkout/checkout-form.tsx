@@ -149,6 +149,14 @@ export function CheckoutForm({
             orderMode: mode,
             fulfillmentDate: selectedFulfillmentDate,
             fulfillmentLabel: selectedFulfillmentLabel,
+            customerName:
+              typeof formData.get("name") === "string"
+                ? String(formData.get("name")).trim()
+                : "",
+            customerPhone:
+              typeof formData.get("phone") === "string"
+                ? String(formData.get("phone")).trim()
+                : "",
           }),
         );
       } catch (storageError) {

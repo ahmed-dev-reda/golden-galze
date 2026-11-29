@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
+import { MessageCircle } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type OrderSummary = {
   orderId: string;
@@ -14,6 +16,8 @@ type OrderSummary = {
   orderMode?: string;
   fulfillmentDate?: string;
   fulfillmentLabel?: string;
+  customerName?: string;
+  customerPhone?: string;
 };
 
 const confirmationStorageKey = "golden-glaze-last-order";
@@ -54,14 +58,22 @@ function parseSummary(value: unknown): OrderSummary | null {
       record.orderMode !== "today" &&
       record.orderMode !== "preorder") ||
     (record.fulfillmentLabel !== undefined &&
-      typeof record.fulfillmentLabel !== "string")
+      typeof record.fulfillmentLabel !== "string") ||
+    (record.customerName !== undefined && typeof record.customerName !== "string") ||
+    (record.customerPhone !== undefined && typeof record.customerPhone !== "string")
   ) {
     return null;
   }
   return record as OrderSummary;
 }
 
-export function OrderConfirmation({ orderId }: { orderId: string }) {
+export function OrderConfirmation({
+  orderId,
+  whatsappNumber,
+}: {
+  orderId: string;
+  whatsappNumber: string;
+}) {
   const savedSummary = useSyncExternalStore(
     subscribeToStorage,
     getStoredSummary,
@@ -77,6 +89,18 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
       return null;
     }
   }, [orderId, savedSummary]);
+
+  const whatsappUrl = summary
+    ? buildWhatsAppUrl(
+        whatsappNumber,
+        [
+          `مرحبًا، أريد متابعة الطلب رقم ${orderId}.`,
+          `رقم الطلب: ${orderId}`,
+          `رقم العميل: ${summary.customerPhone || "غير متوفر"}`,
+          `اسم العميل: ${summary.customerName || "غير متوفر"}`,
+        ].join("\n"),
+      )
+    : null;
 
   if (!orderId) {
     return (
@@ -154,6 +178,29 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
         >
           {orderId}
         </p>
+
+        <div className="mb-5">
+          {whatsappUrl ? (
+            <a
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="size-5" aria-hidden="true" />
+              مراسلة المتجر عبر واتساب
+            </a>
+          ) : (
+            <button
+              className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-brand-light px-5 font-semibold text-muted"
+              type="button"
+              disabled
+            >
+              <MessageCircle className="size-5" aria-hidden="true" />
+              واتساب غير متوفر حاليًا
+            </button>
+          )}
+        </div>
 
         {summary?.orderId === orderId && (
           <div className="mb-5 space-y-2 border-y border-line py-4 text-sm">

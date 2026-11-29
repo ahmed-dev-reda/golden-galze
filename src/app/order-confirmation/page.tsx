@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { OrderConfirmation } from "@/components/orders/order-confirmation";
+import { parseStorefrontSettings } from "@/lib/storefront-settings";
+import { createClient } from "@/utils/supabase/server";
 
 type OrderConfirmationPageProps = {
   searchParams: Promise<{
@@ -30,14 +32,29 @@ export default function OrderConfirmationPage({
   );
 }
 
+async function getStoreWhatsAppNumber(): Promise<string> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_storefront_settings");
+    if (error) return "";
+    const settings = parseStorefrontSettings(data);
+    return settings?.whatsapp ?? "";
+  } catch {
+    return "";
+  }
+}
+
 async function ConfirmationContent({
   searchParams,
 }: OrderConfirmationPageProps) {
-  const params = await searchParams;
+  const [params, whatsappNumber] = await Promise.all([
+    searchParams,
+    getStoreWhatsAppNumber(),
+  ]);
   const orderId =
     params.orderId && uuidPattern.test(params.orderId) ? params.orderId : "";
 
   return (
-    <OrderConfirmation orderId={orderId} />
+    <OrderConfirmation orderId={orderId} whatsappNumber={whatsappNumber} />
   );
 }
