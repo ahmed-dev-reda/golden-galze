@@ -114,12 +114,6 @@ export function OrderModeSelector({
               {ORDER_MODE_LABELS[option]}
             </button>
           ))}
-          <p className="m-0 mr-auto text-[12px] text-muted">
-            تاريخ الاستلام:{" "}
-            {mode === "today"
-              ? (preorderDates[0]?.label ?? todayDate)
-              : (activePreorderDate?.label ?? "—")}
-          </p>
         </div>
         {datePicker}
         {pendingMode && (
@@ -139,8 +133,8 @@ export function OrderModeSelector({
     >
       <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
       <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
-        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. مش هتقدر تخلط بينهم
-        في نفس الطلب.
+        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. مش هتقدر تخلط بينهم في
+        نفس الطلب.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">

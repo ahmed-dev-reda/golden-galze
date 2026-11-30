@@ -18,34 +18,13 @@ async function HomeContent() {
   await connection();
   return (
     <main>
-      <section className="relative mx-auto mt-4 min-h-[220px] w-[calc(100%-2rem)] max-w-6xl overflow-hidden rounded-xl bg-brand-light px-6 py-7 sm:mt-[30px] sm:min-h-[245px] sm:px-12 sm:py-10">
-        <p className="m-0 text-[13px] font-semibold text-brand">
-          دونات طازة معمول بحب
-        </p>
-        <h1 className="my-2 text-[25px] font-bold leading-relaxed sm:text-[38px]">
+      <section className="relative mx-auto mt-4 max-w-6xl overflow-hidden rounded-xl px-6 sm:mt-[30px] sm:px-12 ">
+        <h1 className="my-2 text-[25px] font-bold leading-relaxed sm:text-[38px] w-fit mx-auto">
           أهلاً بيك في عالم الدونات!
         </h1>
-        <p className="mb-5 mt-0 max-w-[490px] text-sm text-[#725e56] sm:text-base">
-          اختار الدونات المفضلة عندك واستمتع بأحلى طعم في كل قطعة.
+        <p className="mb-5 mt-0 max-w-[490px] text-sm text-[#725e56] sm:text-base w-fit mx-auto">
+          تقدر تحجز الدونتس اللي بتحبها لبكره 😊
         </p>
-        <a
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-5 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-brand-hover"
-          href="#donuts"
-        >
-          شوف الدونات <span aria-hidden="true">←</span>
-        </a>
-        <span
-          className="absolute left-[8%] top-6 text-[27px] text-[#e9b5b4] sm:left-[16%] sm:top-11 sm:text-[37px]"
-          aria-hidden="true"
-        >
-          ✳
-        </span>
-        <span
-          className="absolute bottom-5 left-[20%] text-2xl text-[#e9b5b4] sm:bottom-10 sm:left-[28%]"
-          aria-hidden="true"
-        >
-          ✦
-        </span>
       </section>
       <section className="mx-auto w-[calc(100%-2rem)] max-w-6xl pt-4 sm:pt-6">
         <OrderModeSelector
