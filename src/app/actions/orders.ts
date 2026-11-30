@@ -1,6 +1,7 @@
 "use server";
 
 import { isOrderMode } from "@/lib/order-mode";
+import { getPreorderDateOptions } from "@/lib/preorder-dates";
 import { createClient } from "@/utils/supabase/server";
 
 const uuidPattern =
@@ -147,6 +148,9 @@ function mapCreateError(message: string): string {
   ) {
     return "الكمية المطلوبة لم تعد متاحة. راجع السلة وحاول مرة أخرى.";
   }
+  if (message.includes("invalid_delivery_date")) {
+    return "تاريخ الاستلام المختار غير صالح. اختر يومًا من الأيام المتاحة.";
+  }
   if (
     message.includes("invalid_order_mode") ||
     message.includes("mixed_order_items")
@@ -248,11 +252,19 @@ export async function createOrder(
   // column: the RPC receives it solely to decide whether to deduct today's
   // stock, and all existing validation stays inside the database function.
   const orderMode = field(formData, "orderMode");
+  const deliveryDate = field(formData, "deliveryDate");
   const normalizedPhone = phone ? normalizePhone(phone) : "";
   const normalizedAlternatePhone = normalizePhone(alternatePhone);
 
   if (!isOrderMode(orderMode)) {
     return { ok: false, message: "نوع الطلب غير صالح." };
+  }
+
+  // The client only suggests a date; validate it against server-generated
+  // options before sending it to the RPC.
+  const allowedDates = getPreorderDateOptions().map((option) => option.value);
+  if (!deliveryDate || !allowedDates.includes(deliveryDate)) {
+    return { ok: false, message: "تاريخ الاستلام المختار غير صالح." };
   }
   if (
     items &&
@@ -342,6 +354,8 @@ export async function createOrder(
     p_notes: notes,
     p_payment_method: paymentMethod,
     p_items: items.map(({ id, quantity }) => ({ id, quantity })),
+    p_order_mode: orderMode,
+    p_delivery_date: deliveryDate,
   });
 
   if (error) {
@@ -353,13 +367,22 @@ export async function createOrder(
   }
 
   const row = rpcRow(data);
-  const orderId = row?.order_id;
+  const rawOrderNumber = row?.order_number;
+  const legacyId = row?.order_id;
+  // Prefer the human-facing ORD-### number; fall back to the UUID only for
+  // older functions that do not return order_number yet.
+  const orderId =
+    typeof rawOrderNumber === "string" && /^ORD-\d{3}$/.test(rawOrderNumber)
+      ? rawOrderNumber
+      : typeof legacyId === "string" && uuidPattern.test(legacyId)
+        ? legacyId
+        : null;
   const subtotal = amount(row?.subtotal);
-  const deliveryFee = amount(row?.delivery_fee);
+  const deliveryFee =
+    amount(row?.delivery_fee) ?? amount(row?.dilivery_fee);
   const total = amount(row?.total);
   if (
-    typeof orderId !== "string" ||
-    !uuidPattern.test(orderId) ||
+    orderId === null ||
     subtotal === null ||
     deliveryFee === null ||
     total === null

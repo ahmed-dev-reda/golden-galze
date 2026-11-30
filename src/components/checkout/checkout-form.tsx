@@ -122,6 +122,7 @@ export function CheckoutForm({
       // The existing RPC/customer logic keeps using v_full_address.
       formData.set("address", fullAddress);
       formData.set("orderMode", mode);
+      formData.set("deliveryDate", selectedFulfillmentDate);
       formData.set(
         "items",
         JSON.stringify(
@@ -219,6 +220,11 @@ export function CheckoutForm({
           onSubmit={handleSubmit}
         >
           <input type="hidden" name="orderMode" value={mode} />
+          <input
+            type="hidden"
+            name="deliveryDate"
+            value={selectedFulfillmentDate}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
