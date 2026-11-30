@@ -353,7 +353,7 @@ export async function createOrder(
     }
   }
 
-  const { data, error } = await supabase.rpc("create_guest_order", {
+  const rpcArgs: Record<string, unknown> = {
     p_name: name,
     p_phone: phone,
     p_alternate_phone: alternatePhone,
@@ -363,7 +363,20 @@ export async function createOrder(
     p_payment_method: paymentMethod,
     p_items: items.map(({ id, quantity }) => ({ id, quantity })),
     p_delivery_date: deliveryDate,
-  });
+  };
+
+  let { data, error } = await supabase.rpc("create_guest_order", rpcArgs);
+
+  // Until the database function is updated to accept p_delivery_date, fall
+  // back to its current 8-argument signature so checkout keeps working.
+  if (
+    error?.code === "PGRST202" &&
+    error.message.includes("p_delivery_date")
+  ) {
+    console.warn("create_guest_order uses legacy signature; delivery date not stored.");
+    delete rpcArgs.p_delivery_date;
+    ({ data, error } = await supabase.rpc("create_guest_order", rpcArgs));
+  }
 
   if (error) {
     console.error("Guest order creation failed.", {
