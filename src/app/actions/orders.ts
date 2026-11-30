@@ -1,6 +1,6 @@
 "use server";
 
-import { isOrderMode } from "@/lib/order-mode";
+import { cairoBusinessDate, isOrderMode } from "@/lib/order-mode";
 import { getPreorderDateOptions } from "@/lib/preorder-dates";
 import { createClient } from "@/utils/supabase/server";
 
@@ -248,9 +248,8 @@ export async function createOrder(
   const notes = field(formData, "notes") ?? "";
   const paymentMethod = field(formData, "paymentMethod");
   const items = parseItems(field(formData, "items"));
-  // Order mode controls stock handling only. It is not persisted as a new
-  // column: the RPC receives it solely to decide whether to deduct today's
-  // stock, and all existing validation stays inside the database function.
+  // The RPC only receives the delivery date. The mode is validated here and
+  // must match that date; stock rules are derived from the date itself.
   const orderMode = field(formData, "orderMode");
   const deliveryDate = field(formData, "deliveryDate");
   const normalizedPhone = phone ? normalizePhone(phone) : "";
@@ -265,6 +264,15 @@ export async function createOrder(
   const allowedDates = getPreorderDateOptions().map((option) => option.value);
   if (!deliveryDate || !allowedDates.includes(deliveryDate)) {
     return { ok: false, message: "تاريخ الاستلام المختار غير صالح." };
+  }
+  // The RPC only receives the date, so the mode must be consistent with it:
+  // today's date means same-day stock rules, later dates mean preorder.
+  const isSameDayDelivery = deliveryDate === cairoBusinessDate();
+  if (
+    (orderMode === "today" && !isSameDayDelivery) ||
+    (orderMode === "preorder" && isSameDayDelivery)
+  ) {
+    return { ok: false, message: "نوع الطلب لا يطابق تاريخ الاستلام المختار." };
   }
   if (
     items &&
@@ -302,7 +310,7 @@ export async function createOrder(
 
   // Early, friendly validation for same-day orders. The RPC must still lock
   // rows and deduct stock atomically to prevent concurrent overselling.
-  if (orderMode === "today") {
+  if (isSameDayDelivery) {
     const { data: stockRows, error: stockError } = await supabase
       .from("donuts")
       .select("id, today_stock, is_available")
@@ -354,7 +362,6 @@ export async function createOrder(
     p_notes: notes,
     p_payment_method: paymentMethod,
     p_items: items.map(({ id, quantity }) => ({ id, quantity })),
-    p_order_mode: orderMode,
     p_delivery_date: deliveryDate,
   });
 
