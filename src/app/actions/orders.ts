@@ -1,6 +1,6 @@
 "use server";
 
-import { cairoBusinessDate, isOrderMode } from "@/lib/order-mode";
+import { cairoBusinessDate } from "@/lib/order-mode";
 import { getPreorderDateOptions } from "@/lib/preorder-dates";
 import { createClient } from "@/utils/supabase/server";
 
@@ -250,39 +250,24 @@ export async function createOrder(
   const items = parseItems(field(formData, "items"));
   // The RPC only receives the delivery date. The mode is validated here and
   // must match that date; stock rules are derived from the date itself.
-  const orderMode = field(formData, "orderMode");
   const deliveryDate = field(formData, "deliveryDate");
   const normalizedPhone = phone ? normalizePhone(phone) : "";
   const normalizedAlternatePhone = normalizePhone(alternatePhone);
 
-  if (!isOrderMode(orderMode)) {
-    return { ok: false, message: "نوع الطلب غير صالح." };
-  }
 
   // The client only suggests a date; validate it against server-generated
   // options before sending it to the RPC.
-  const allowedDates = getPreorderDateOptions().map((option) => option.value);
-  if (!deliveryDate || !allowedDates.includes(deliveryDate)) {
+  const allowedDates = new Set([
+    cairoBusinessDate(),
+    ...getPreorderDateOptions().map((option) => option.value),
+  ]);
+  if (!deliveryDate || !allowedDates.has(deliveryDate)) {
     return { ok: false, message: "تاريخ الاستلام المختار غير صالح." };
   }
   // The RPC only receives the date, so the mode must be consistent with it:
   // today's date means same-day stock rules, later dates mean preorder.
   const isSameDayDelivery = deliveryDate === cairoBusinessDate();
-  if (
-    (orderMode === "today" && !isSameDayDelivery) ||
-    (orderMode === "preorder" && isSameDayDelivery)
-  ) {
-    return { ok: false, message: "نوع الطلب لا يطابق تاريخ الاستلام المختار." };
-  }
-  if (
-    items &&
-    items.some((item) => item.mode !== undefined && item.mode !== orderMode)
-  ) {
-    return {
-      ok: false,
-      message: "لا يمكن خلط دوناتس النهاردة مع الحجز لبكرة في نفس الطلب.",
-    };
-  }
+
 
   if (
     !name ||
