@@ -369,11 +369,10 @@ export async function createOrder(
 
   // Until the database function is updated to accept p_delivery_date, fall
   // back to its current 8-argument signature so checkout keeps working.
-  if (
-    error?.code === "PGRST202" &&
-    error.message.includes("p_delivery_date")
-  ) {
-    console.warn("create_guest_order uses legacy signature; delivery date not stored.");
+  if (error?.code === "PGRST202" && error.message.includes("p_delivery_date")) {
+    console.warn(
+      "create_guest_order uses legacy signature; delivery date not stored.",
+    );
     delete rpcArgs.p_delivery_date;
     ({ data, error } = await supabase.rpc("create_guest_order", rpcArgs));
   }
@@ -398,8 +397,7 @@ export async function createOrder(
         ? legacyId
         : null;
   const subtotal = amount(row?.subtotal);
-  const deliveryFee =
-    amount(row?.delivery_fee) ?? amount(row?.dilivery_fee);
+  const deliveryFee = amount(row?.delivery_fee) ?? amount(row?.dilivery_fee);
   const total = amount(row?.total);
   if (
     orderId === null ||
@@ -408,6 +406,7 @@ export async function createOrder(
     total === null
   ) {
     console.error("Guest order RPC returned an invalid response.");
+    console.error(error);
     return {
       ok: false,
       message: "تم إرسال الطلب لكن تعذر قراءة بيانات التأكيد.",
