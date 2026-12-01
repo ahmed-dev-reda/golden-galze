@@ -46,6 +46,7 @@ export function CheckoutForm({
   const subtotal = useCartStore(selectCartSubtotal);
   const mode = useCartStore((state) => state.mode);
   const preorderDate = useCartStore((state) => state.preorderDate);
+  const setPreorderDate = useCartStore((state) => state.setPreorderDate);
   const clearCart = useCartStore((state) => state.clearCart);
   const [city, setCity] = useState(settings.deliveryAreas[0] ?? "");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "instapay">(
@@ -53,18 +54,14 @@ export function CheckoutForm({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const selectedFulfillmentOption =
+
+  const selectedDeliveryOption =
     preorderDates.find((option) => option.value === preorderDate) ??
-    preorderDates[1] ??
     preorderDates[0];
-  const selectedFulfillmentDate =
+  const selectedDeliveryDate =
     mode === "preorder"
-      ? (selectedFulfillmentOption?.value ?? todayDate)
-      : (preorderDates[0]?.value ?? todayDate);
-  const selectedFulfillmentLabel =
-    mode === "preorder"
-      ? (selectedFulfillmentOption?.label ?? "—")
-      : (preorderDates[0]?.label ?? "—");
+      ? (selectedDeliveryOption?.value ?? todayDate)
+      : todayDate;
 
   const stockIsValid =
     mode === "preorder" ||
@@ -122,7 +119,7 @@ export function CheckoutForm({
       // The existing RPC/customer logic keeps using v_full_address.
       formData.set("address", fullAddress);
       formData.set("orderMode", mode);
-      formData.set("deliveryDate", selectedFulfillmentDate);
+      formData.set("deliveryDate", selectedDeliveryDate);
       formData.set(
         "items",
         JSON.stringify(
@@ -148,8 +145,7 @@ export function CheckoutForm({
             paymentMethod: completedOrder.paymentMethod,
             receiptUploaded: false,
             orderMode: mode,
-            fulfillmentDate: selectedFulfillmentDate,
-            fulfillmentLabel: selectedFulfillmentLabel,
+
             customerName:
               typeof formData.get("name") === "string"
                 ? String(formData.get("name")).trim()
@@ -186,7 +182,9 @@ export function CheckoutForm({
       </p>
       <div className="mb-5 rounded-lg bg-brand-light px-4 py-3 text-[13px] font-semibold text-brand">
         {ORDER_MODE_LABELS[mode as OrderMode]} — تاريخ الاستلام:{" "}
-        {selectedFulfillmentLabel}
+        {mode === "preorder"
+          ? (selectedDeliveryOption?.label ?? "—")
+          : (preorderDates[0]?.label ?? "—")}
       </div>
 
       {!settings.orderingEnabled && (
@@ -223,8 +221,33 @@ export function CheckoutForm({
           <input
             type="hidden"
             name="deliveryDate"
-            value={selectedFulfillmentDate}
+            value={selectedDeliveryDate}
           />
+          {mode === "preorder" && preorderDates.length > 0 && (
+            <div className="mb-4 rounded-md border border-line p-3">
+              <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
+                اختار تاريخ الاستلام
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {preorderDates.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selectedDeliveryOption?.value === option.value}
+                    onClick={() => setPreorderDate(option.value)}
+                    className={`min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
+                      selectedDeliveryOption?.value === option.value
+                        ? "border-brand bg-brand text-white"
+                        : "border-field-line bg-white text-warm hover:bg-brand-light"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
