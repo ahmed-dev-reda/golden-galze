@@ -1,27 +1,52 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MessageCircle } from "lucide-react";
 import { connection } from "next/server";
 import logo from "@/app/logo.png";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { parseStorefrontSettings } from "@/lib/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaWhatsapp,
+  FaYoutube,
+} from "react-icons/fa";
+import { FaTiktok } from "react-icons/fa6";
 
-async function getStoreWhatsAppUrl(): Promise<string | null> {
+async function getStorefront() {
   try {
     await connection();
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_storefront_settings");
     if (error) return null;
-    const settings = parseStorefrontSettings(data);
-    return settings ? buildWhatsAppUrl(settings.whatsapp) : null;
+    return parseStorefrontSettings(data);
+  } catch {
+    return null;
+  }
+}
+
+function safeSocialHref(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }
 }
 
 export async function SiteFooter() {
-  const whatsappUrl = await getStoreWhatsAppUrl();
+  const settings = await getStorefront();
+  const whatsappUrl = settings ? buildWhatsAppUrl(settings.whatsapp) : null;
+  const socialLinks = settings
+    ? [
+        { label: "فيسبوك", href: safeSocialHref(settings.facebookUrl), Icon: FaFacebookF },
+        { label: "إنستغرام", href: safeSocialHref(settings.instagramUrl), Icon: FaInstagram },
+        { label: "تيك توك", href: safeSocialHref(settings.tiktokUrl), Icon: FaTiktok },
+        { label: "يوتيوب", href: safeSocialHref(settings.youtubeUrl), Icon: FaYoutube },
+      ].filter((item) => item.href)
+    : [];
 
   return (
     <footer className="border-t border-line bg-white">
@@ -55,6 +80,7 @@ export async function SiteFooter() {
             الميني دونات
           </Link>
         </div>
+
         <div className="flex flex-col items-start gap-2 text-[13px] text-muted">
           <h2 className="mb-1 mt-0 text-sm font-semibold text-ink">
             تواصل معانا
@@ -67,11 +93,29 @@ export async function SiteFooter() {
               rel="noopener noreferrer"
               aria-label="تواصل معنا عبر واتساب"
             >
-              <MessageCircle className="size-4" aria-hidden="true" />
+              <FaWhatsapp className="size-4" aria-hidden="true" />
               واتساب
             </a>
           ) : (
             <span>بيانات التواصل هتتوفر قريب.</span>
+          )}
+
+          {socialLinks.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              {socialLinks.map(({ label, href, Icon }) => (
+                <a
+                  key={label}
+                  href={href ?? ""}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  title={label}
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-brand hover:text-brand"
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           )}
         </div>
       </div>

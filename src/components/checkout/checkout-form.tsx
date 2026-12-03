@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createOrder } from "@/app/actions/orders";
 import { formatPrice, productName } from "@/lib/format";
-import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order-mode";
-import type { PreorderDateOption } from "@/lib/preorder-dates";
+import {
+  arabicWeekdayLabel,
+  type PreorderDateOption,
+} from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
 
@@ -35,6 +37,34 @@ function combineDeliveryAddress(city: string, detailed: string): string {
     .join("\n");
 }
 
+/** رسالة عربية واضحة لكل سبب فشل في تحديد الموقع. */
+function locationErrorMessage(code: number): string {
+  if (code === 1) {
+    return "تم رفض إذن الوصول للموقع. اسمح بالوصول من إعدادات المتصفح ثم حاول مرة أخرى، أو أكمل الطلب بدون تحديد الموقع.";
+  }
+  if (code === 2) {
+    return "تعذر تحديد موقعك حاليًا. تأكد من تشغيل GPS أو الإنترنت وحاول مرة أخرى.";
+  }
+  if (code === 3) {
+    return "استغرق تحديد الموقع وقتًا أطول من المتوقع. حاول مرة أخرى.";
+  }
+  return "تعذر تحديد موقعك. حاول مرة أخرى أو أكمل الطلب بدون تحديد الموقع.";
+}
+
+function mapsUrlFromCoordinates(latitude: number, longitude: number): string | null {
+  const lat = Number(latitude.toFixed(6));
+  const lng = Number(longitude.toFixed(6));
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lng) > 180
+  ) {
+    return null;
+  }
+  return `https://www.google.com/maps?q=${lat},${lng}`;
+}
+
 export function CheckoutForm({
   settings,
   todayDate,
@@ -54,6 +84,10 @@ export function CheckoutForm({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [locationUrl, setLocationUrl] = useState("");
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
 
   const selectedDeliveryOption =
     preorderDates.find((option) => option.value === preorderDate) ??
@@ -82,6 +116,44 @@ export function CheckoutForm({
     hasHydrated &&
     items.length > 0 &&
     stockIsValid;
+
+  function handleLocate() {
+    setLocationError("");
+    setLocationConfirmed(false);
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationError(
+        "متصفحك لا يدعم تحديد الموقع. جرّب متصفحًا آخر أو أكمل الطلب بدون تحديد الموقع.",
+      );
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const url = mapsUrlFromCoordinates(
+          position.coords.latitude,
+          position.coords.longitude,
+        );
+        setIsLocating(false);
+        if (!url) {
+          setLocationError("تعذر قراءة إحداثيات موقعك. حاول مرة أخرى.");
+          return;
+        }
+        setLocationUrl(url);
+        setLocationConfirmed(true);
+      },
+      (geoError) => {
+        setIsLocating(false);
+        setLocationError(locationErrorMessage(geoError.code));
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      },
+    );
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,6 +217,19 @@ export function CheckoutForm({
             paymentMethod: completedOrder.paymentMethod,
             receiptUploaded: false,
             orderMode: mode,
+            items: items.map((item) => ({
+              name: item.name,
+              quantity: item.quantity,
+              unitPrice: item.price,
+            })),
+            notes:
+              typeof formData.get("notes") === "string"
+                ? String(formData.get("notes")).trim()
+                : "",
+            deliveryArea: city,
+            address: detailedAddress.trim(),
+            fulfillmentDate: selectedDeliveryDate,
+            fulfillmentLabel: `${arabicWeekdayLabel(selectedDeliveryDate)} — ${selectedDeliveryDate}`,
 
             customerName:
               typeof formData.get("name") === "string"
@@ -164,7 +249,7 @@ export function CheckoutForm({
       }
       clearCart();
       router.push(
-        `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}`,
+        `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&orderNumber=${encodeURIComponent(completedOrder.orderNumber)}`,
       );
     } catch (submitError) {
       console.error("Checkout submission failed.", submitError);
@@ -180,12 +265,6 @@ export function CheckoutForm({
       <p className="mb-3 text-sm leading-7 text-muted">
         اكتب بياناتك واختار طريقة الدفع المناسبة.
       </p>
-      <div className="mb-5 rounded-lg bg-brand-light px-4 py-3 text-[13px] font-semibold text-brand">
-        {ORDER_MODE_LABELS[mode as OrderMode]} — تاريخ الاستلام:{" "}
-        {mode === "preorder"
-          ? (selectedDeliveryOption?.label ?? "—")
-          : (preorderDates[0]?.label ?? "—")}
-      </div>
 
       {!settings.orderingEnabled && (
         <p
@@ -223,6 +302,7 @@ export function CheckoutForm({
             name="deliveryDate"
             value={selectedDeliveryDate}
           />
+          <input type="hidden" name="customerLocationUrl" value={locationUrl} />
           {mode === "preorder" && preorderDates.length > 0 && (
             <div className="mb-4 rounded-md border border-line p-3">
               <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
@@ -233,7 +313,9 @@ export function CheckoutForm({
                   <button
                     key={option.value}
                     type="button"
-                    aria-pressed={selectedDeliveryOption?.value === option.value}
+                    aria-pressed={
+                      selectedDeliveryOption?.value === option.value
+                    }
                     onClick={() => setPreorderDate(option.value)}
                     className={`min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
                       selectedDeliveryOption?.value === option.value
@@ -344,6 +426,56 @@ export function CheckoutForm({
                 maxLength={500}
               />
             </label>
+
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <span className={labelClass}>موقع التوصيل (اختياري)</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand bg-white px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  type="button"
+                  onClick={handleLocate}
+                  disabled={isLocating}
+                  aria-busy={isLocating}
+                >
+                  {isLocating
+                    ? "جارٍ تحديد موقعك..."
+                    : locationUrl
+                      ? "إعادة تحديد الموقع 📍"
+                      : "تحديد موقعي 📍"}
+                </button>
+                {locationUrl && (
+                  <a
+                    className="text-sm font-semibold text-brand underline"
+                    href={locationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    افتح الموقع على الخريطة
+                  </a>
+                )}
+              </div>
+
+              {locationConfirmed && locationUrl && (
+                <p
+                  className="m-0 rounded-md bg-[#eef8f0] p-3 text-sm text-[#1f6b3a]"
+                  role="status"
+                >
+                  تم تحديد موقعك بنجاح ✅ هنستخدمه لتسهيل التوصيل.
+                </p>
+              )}
+              {locationError && (
+                <p
+                  className="m-0 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
+                  role="alert"
+                >
+                  {locationError}
+                </p>
+              )}
+              <p className="m-0 text-[12px] leading-5 text-muted">
+                تحديد الموقع اختياري، ويساعد المندوب يوصل لك أسرع. لو رفضت الإذن
+                تقدر تكمل الطلب عادي.
+              </p>
+            </div>
 
             <fieldset className="m-0 border-0 p-0 sm:col-span-2">
               <legend className={`mb-2 ${labelClass}`}>طريقة الدفع</legend>

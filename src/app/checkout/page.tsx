@@ -5,7 +5,7 @@ import { createClient } from "@/utils/supabase/server";
 import { parseStorefrontSettings } from "@/lib/storefront-settings";
 import { connection } from "next/server";
 import { cairoBusinessDate } from "@/lib/order-mode";
-import { getPreorderDateOptions } from "@/lib/preorder-dates";
+import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 
 export default function CheckoutPage() {
   return (
@@ -56,7 +56,7 @@ async function CheckoutContent() {
     <CheckoutForm
       settings={settings}
       todayDate={cairoBusinessDate()}
-      preorderDates={getPreorderDateOptions()}
+      preorderDates={await getPreorderDateOptions()}
     />
   );
 }

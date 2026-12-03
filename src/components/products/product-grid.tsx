@@ -1,7 +1,9 @@
 import type { Donut } from "@/lib/types";
+import { DONUT_CATEGORY_EMPTY_MESSAGES } from "@/lib/constants";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { ProductCard } from "./product-card";
+import { Heart, HeartIcon } from "lucide-react";
 
 type DonutRow = {
   id: string;
@@ -53,15 +55,17 @@ export async function ProductGrid({ category }: { category?: string }) {
   }
 
   const donuts = mapDonuts(data as DonutRow[]);
+  const emptyMessage = category
+    ? DONUT_CATEGORY_EMPTY_MESSAGES[category]
+    : undefined;
 
   if (donuts.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#e6d9d1] px-5 py-14 text-center">
-        <span className="text-3xl text-brand-accent" aria-hidden="true">
-          ♡
-        </span>
+        <HeartIcon size={20} className="w-fit mx-auto text-brand-accent" />
+
         <h3 className="mb-2 mt-2 text-lg font-semibold">
-          مفيش منتجات متاحة دلوقتي
+          {emptyMessage ?? "مفيش منتجات متاحة دلوقتي"}
         </h3>
         <p className="m-0 text-sm text-muted">
           تابعنا، هنضيف منتجات جديدة قريب.

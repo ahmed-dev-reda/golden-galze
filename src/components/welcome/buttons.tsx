@@ -31,9 +31,8 @@ const options: Array<{
 ];
 
 export function OrderModeSelector({
-  compact = false,
   className = "",
-  todayDate,
+ 
   preorderDates,
 }: Props) {
   const mode = useCartStore((state) => state.mode);
@@ -46,7 +45,6 @@ export function OrderModeSelector({
 
   const activePreorderDate =
     preorderDates.find((option) => option.value === preorderDate) ??
-    preorderDates[1] ??
     preorderDates[0];
 
   function choose(next: OrderMode) {
@@ -91,41 +89,7 @@ export function OrderModeSelector({
       </div>
     ) : null;
 
-  if (compact) {
-    return (
-      <div
-        className={`rounded-lg border border-line bg-white p-3 ${className}`}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          {options.map(({ mode: option, icon: Icon }) => (
-            <button
-              key={option}
-              type="button"
-              disabled={!hasHydrated}
-              aria-pressed={mode === option}
-              onClick={() => choose(option)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors disabled:opacity-60 ${
-                mode === option
-                  ? "bg-brand text-white"
-                  : "bg-brand-light text-brand hover:bg-soft-surface"
-              }`}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {ORDER_MODE_LABELS[option]}
-            </button>
-          ))}
-        </div>
-        {datePicker}
-        {pendingMode && (
-          <SwitchConfirmation
-            next={pendingMode}
-            onCancel={() => setPendingMode(null)}
-            onConfirm={confirmSwitch}
-          />
-        )}
-      </div>
-    );
-  }
+
 
   return (
     <section
@@ -133,8 +97,7 @@ export function OrderModeSelector({
     >
       <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
       <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
-        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. مش هتقدر تخلط بينهم في
-        نفس الطلب.
+        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. 
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">

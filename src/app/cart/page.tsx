@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { CartPage } from "@/components/cart/cart-page";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
 import { cairoBusinessDate } from "@/lib/order-mode";
-import { getPreorderDateOptions } from "@/lib/preorder-dates";
+import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 
 export default function CartRoute() {
   return (
@@ -18,7 +18,7 @@ async function CartContent() {
   return (
     <CartPage
       todayDate={cairoBusinessDate()}
-      preorderDates={getPreorderDateOptions()}
+      preorderDates={await getPreorderDateOptions()}
     />
   );
 }

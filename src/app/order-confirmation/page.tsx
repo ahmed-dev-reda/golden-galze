@@ -2,20 +2,27 @@ import { Suspense } from "react";
 import { OrderConfirmation } from "@/components/orders/order-confirmation";
 import { parseStorefrontSettings } from "@/lib/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
+import { connection } from "next/server";
 
 type OrderConfirmationPageProps = {
   searchParams: Promise<{
     orderId?: string;
+    orderNumber?: string;
   }>;
 };
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// New orders use a human-readable ORD-### number; older rows use a UUID.
+// The value is only displayed, never sent to a query.
+const orderIdPattern =
+  /^(?:ORD-\d{3,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 function ConfirmationLoading() {
   return (
     <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-      <p className="mx-auto max-w-xl rounded-lg border border-line bg-white p-5 text-sm" role="status">
+      <p
+        className="mx-auto max-w-xl rounded-lg border border-line bg-white p-5 text-sm"
+        role="status"
+      >
         جارٍ تحميل تأكيد الطلب...
       </p>
     </main>
@@ -25,6 +32,7 @@ function ConfirmationLoading() {
 export default function OrderConfirmationPage({
   searchParams,
 }: OrderConfirmationPageProps) {
+  
   return (
     <Suspense fallback={<ConfirmationLoading />}>
       <ConfirmationContent searchParams={searchParams} />
@@ -51,10 +59,21 @@ async function ConfirmationContent({
     searchParams,
     getStoreWhatsAppNumber(),
   ]);
+  await connection();
   const orderId =
-    params.orderId && uuidPattern.test(params.orderId) ? params.orderId : "";
+    params.orderId && orderIdPattern.test(params.orderId) ? params.orderId : "";
+  const orderNumber =
+    params.orderNumber && /^ORD-\d{3,}$/i.test(params.orderNumber)
+      ? params.orderNumber
+      : orderId.startsWith("ORD-")
+        ? orderId
+        : "";
 
   return (
-    <OrderConfirmation orderId={orderId} whatsappNumber={whatsappNumber} />
+    <OrderConfirmation
+      orderId={orderId}
+      whatsappNumber={whatsappNumber}
+      orderNumber={orderNumber}
+    />
   );
 }

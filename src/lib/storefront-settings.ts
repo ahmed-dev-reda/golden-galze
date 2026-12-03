@@ -1,3 +1,13 @@
+export const WORKING_DAY_OPTIONS = [
+  "السبت",
+  "الأحد",
+  "الإثنين",
+  "الثلاثاء",
+  "الأربعاء",
+  "الخميس",
+  "الجمعة",
+] as const;
+
 export type StorefrontSettings = {
   orderingEnabled: boolean;
   closedMessage: string;
@@ -8,6 +18,12 @@ export type StorefrontSettings = {
   instapayEnabled: boolean;
   instapayAccount: string;
   whatsapp: string;
+  workingDays: string[];
+  holidays: string[];
+  facebookUrl: string;
+  tiktokUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,7 +49,17 @@ export function parseStorefrontSettings(
     instapayEnabled,
     instapayAccount,
     whatsapp,
+    workingDays,
+    holidays,
+    facebookUrl,
+    tiktokUrl,
+    instagramUrl,
+    youtubeUrl,
   } = value;
+
+  for (const url of [facebookUrl, tiktokUrl, instagramUrl, youtubeUrl]) {
+    if (url !== undefined && typeof url !== "string") return null;
+  }
 
   if (
     typeof orderingEnabled !== "boolean" ||
@@ -45,7 +71,13 @@ export function parseStorefrontSettings(
     typeof cashOnDeliveryEnabled !== "boolean" ||
     typeof instapayEnabled !== "boolean" ||
     typeof instapayAccount !== "string" ||
-    (whatsapp !== undefined && typeof whatsapp !== "string")
+    (whatsapp !== undefined && typeof whatsapp !== "string") ||
+    (workingDays !== undefined &&
+      (!Array.isArray(workingDays) ||
+        !workingDays.every((day) => typeof day === "string"))) ||
+    (holidays !== undefined &&
+      (!Array.isArray(holidays) ||
+        !holidays.every((date) => typeof date === "string")))
   ) {
     return null;
   }
@@ -66,5 +98,11 @@ export function parseStorefrontSettings(
     instapayEnabled,
     instapayAccount,
     whatsapp: typeof whatsapp === "string" ? whatsapp : "",
+    workingDays: Array.isArray(workingDays) ? workingDays : [],
+    holidays: Array.isArray(holidays) ? holidays : [],
+    facebookUrl: typeof facebookUrl === "string" ? facebookUrl : "",
+    tiktokUrl: typeof tiktokUrl === "string" ? tiktokUrl : "",
+    instagramUrl: typeof instagramUrl === "string" ? instagramUrl : "",
+    youtubeUrl: typeof youtubeUrl === "string" ? youtubeUrl : "",
   };
 }

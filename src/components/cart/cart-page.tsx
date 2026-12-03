@@ -4,7 +4,10 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { formatPrice, productName } from "@/lib/format";
 import { ORDER_MODE_LABELS } from "@/lib/order-mode";
-import type { PreorderDateOption } from "@/lib/preorder-dates";
+import {
+  arabicWeekdayLabel,
+  type PreorderDateOption,
+} from "@/lib/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
 import {
@@ -81,14 +84,7 @@ export function CartPage({
         todayDate={todayDate}
         preorderDates={preorderDates}
       />
-      <div className="mb-4 rounded-lg bg-brand-light px-4 py-3 text-[13px] font-semibold text-brand">
-        {ORDER_MODE_LABELS[mode]} — تاريخ الاستلام:{" "}
-        {mode === "today"
-          ? (preorderDates[0]?.label ?? todayDate)
-          : (preorderDates.find((option) => option.value === preorderDate)?.label ??
-            preorderDates[1]?.label ??
-            "—")}
-      </div>
+      
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="mb-1 text-[27px] font-bold">سلة المشتريات</h1>

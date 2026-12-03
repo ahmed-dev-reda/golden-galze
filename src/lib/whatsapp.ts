@@ -8,7 +8,7 @@ export function buildWhatsAppUrl(
 ): string | null {
   const phone = rawPhone.replace(/\D/g, "");
   if (!phone) return null;
-  const base = `https://wa.me/${phone}`;
+  const base = `https://wa.me/+2${phone}`;
   return message && message.trim()
     ? `${base}?text=${encodeURIComponent(message)}`
     : base;

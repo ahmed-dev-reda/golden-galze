@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, productName } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+
+type OrderSummaryItem = {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+};
 
 type OrderSummary = {
   orderId: string;
@@ -18,6 +24,10 @@ type OrderSummary = {
   fulfillmentLabel?: string;
   customerName?: string;
   customerPhone?: string;
+  items?: OrderSummaryItem[];
+  notes?: string;
+  deliveryArea?: string;
+  address?: string;
 };
 
 const confirmationStorageKey = "golden-glaze-last-order";
@@ -34,6 +44,36 @@ function getStoredSummary() {
 
 function getServerSummary() {
   return serverSnapshot;
+}
+
+function parseSummaryItems(value: unknown): OrderSummaryItem[] | null {
+  if (!Array.isArray(value)) return null;
+
+  const items: OrderSummaryItem[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      return null;
+    }
+    const item = entry as Record<string, unknown>;
+    if (
+      typeof item.name !== "string" ||
+      item.name.trim() === "" ||
+      typeof item.quantity !== "number" ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      typeof item.unitPrice !== "number" ||
+      !Number.isFinite(item.unitPrice) ||
+      item.unitPrice < 0
+    ) {
+      return null;
+    }
+    items.push({
+      name: item.name,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    });
+  }
+  return items;
 }
 
 function parseSummary(value: unknown): OrderSummary | null {
@@ -57,22 +97,87 @@ function parseSummary(value: unknown): OrderSummary | null {
     (record.orderMode !== undefined &&
       record.orderMode !== "today" &&
       record.orderMode !== "preorder") ||
+    (record.fulfillmentDate !== undefined &&
+      typeof record.fulfillmentDate !== "string") ||
     (record.fulfillmentLabel !== undefined &&
       typeof record.fulfillmentLabel !== "string") ||
-    (record.customerName !== undefined && typeof record.customerName !== "string") ||
-    (record.customerPhone !== undefined && typeof record.customerPhone !== "string")
+    (record.customerName !== undefined &&
+      typeof record.customerName !== "string") ||
+    (record.customerPhone !== undefined &&
+      typeof record.customerPhone !== "string") ||
+    (record.notes !== undefined && typeof record.notes !== "string") ||
+    (record.deliveryArea !== undefined &&
+      typeof record.deliveryArea !== "string") ||
+    (record.address !== undefined && typeof record.address !== "string")
   ) {
     return null;
   }
-  return record as OrderSummary;
+
+  const items =
+    record.items === undefined ? undefined : parseSummaryItems(record.items);
+  if (items === null) {
+    return null;
+  }
+
+  return { ...(record as OrderSummary), items };
+}
+
+function buildOrderMessage(
+  summary: OrderSummary,
+  reference: string,
+): string {
+  const lines: string[] = ["مرحبًا 👋 ده ملخص طلبي:", ""];
+
+  lines.push(`🧾 رقم الطلب: ${reference}`);
+  if (summary.customerName) lines.push(`👤 الاسم: ${summary.customerName}`);
+  if (summary.customerPhone) lines.push(`📞 الهاتف: ${summary.customerPhone}`);
+  if (summary.deliveryArea) lines.push(`📍 المنطقة: ${summary.deliveryArea}`);
+  if (summary.address) lines.push(`🏠 العنوان: ${summary.address}`);
+
+  if (summary.orderMode === "preorder") {
+    lines.push("🗓️ نوع الطلب: حجز مسبق");
+  } else if (summary.orderMode === "today") {
+    lines.push("🗓️ نوع الطلب: طلب لليوم");
+  }
+  const fulfillment = summary.fulfillmentLabel ?? summary.fulfillmentDate;
+  if (fulfillment) lines.push(`📅 تاريخ الاستلام: ${fulfillment}`);
+
+  if (summary.items && summary.items.length > 0) {
+    lines.push("", "🍩 المنتجات:");
+    for (const item of summary.items) {
+      lines.push(
+        `• ${item.quantity} × ${productName(item.name)} — ${formatPrice(
+          item.unitPrice * item.quantity,
+        )}`,
+      );
+    }
+  }
+
+  lines.push(
+    "",
+    `💰 المجموع الفرعي: ${formatPrice(summary.subtotal)}`,
+    `🛵 التوصيل: ${formatPrice(summary.deliveryFee)}`,
+    `✅ الإجمالي: ${formatPrice(summary.total)}`,
+    `💳 طريقة الدفع: ${
+      summary.paymentMethod === "cash" ? "الدفع عند الاستلام" : "InstaPay"
+    }`,
+  );
+
+  if (summary.notes) {
+    lines.push("", `📝 ملاحظات: ${summary.notes}`);
+  }
+
+  return lines.join("\n");
 }
 
 export function OrderConfirmation({
   orderId,
   whatsappNumber,
+  orderNumber,
 }: {
   orderId: string;
   whatsappNumber: string;
+  orderNumber: string;
 }) {
   const savedSummary = useSyncExternalStore(
     subscribeToStorage,
@@ -93,12 +198,7 @@ export function OrderConfirmation({
   const whatsappUrl = summary
     ? buildWhatsAppUrl(
         whatsappNumber,
-        [
-          `مرحبًا، أريد متابعة الطلب رقم ${orderId}.`,
-          `رقم الطلب: ${orderId}`,
-          `رقم العميل: ${summary.customerPhone || "غير متوفر"}`,
-          `اسم العميل: ${summary.customerName || "غير متوفر"}`,
-        ].join("\n"),
+        buildOrderMessage(summary, orderNumber || orderId),
       )
     : null;
 
@@ -108,13 +208,14 @@ export function OrderConfirmation({
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
           <h1 className="mb-2 mt-0 text-2xl font-bold">تأكيد الطلب</h1>
           <p className="mb-5 text-muted">
-            لا يوجد رقم طلب لعرضه. يمكنك متابعة طلب قائم من صفحة التتبع.
+            لا يوجد رقم طلب لعرضه. يمكنك العودة للمتجر أو مراسلة المتجر عبر
+            واتساب إن كنت بحاجة للمساعدة.
           </p>
           <Link
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
-            href="/track-order"
+            href="/"
           >
-            تتبع الطلب
+            العودة للتسوق
           </Link>
         </div>
       </main>
@@ -124,7 +225,10 @@ export function OrderConfirmation({
   if (savedSummary === serverSnapshot) {
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-        <p className="mx-auto max-w-xl rounded-lg border border-line bg-white p-5 text-sm" role="status">
+        <p
+          className="mx-auto max-w-xl rounded-lg border border-line bg-white p-5 text-sm"
+          role="status"
+        >
           جارٍ تحميل تأكيد الطلب...
         </p>
       </main>
@@ -135,18 +239,24 @@ export function OrderConfirmation({
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
-          <h1 className="mb-2 mt-0 text-2xl font-bold">بيانات التأكيد غير متاحة</h1>
+          <h1 className="mb-2 mt-0 text-2xl font-bold">
+            بيانات التأكيد غير متاحة
+          </h1>
           <p className="mb-5 text-muted">
-            لم نعثر على تفاصيل تأكيد محفوظة لهذا الطلب. أدخل رقم الطلب ورقم الهاتف في صفحة التتبع للتحقق من حالته.
+            لم نعثر على تفاصيل تأكيد محفوظة لهذا الطلب. احتفظ برقم الطلب الظاهر
+            أدناه وتواصل مع المتجر عبر واتساب للتحقق من حالته.
           </p>
-          <p className="mb-5 break-all rounded-md bg-page p-3 text-sm font-semibold" dir="ltr">
+          <p
+            className="mb-5 break-all rounded-md bg-page p-3 text-sm font-semibold"
+            dir="ltr"
+          >
             {orderId}
           </p>
           <Link
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
-            href="/track-order"
+            href="/"
           >
-            تتبع الطلب
+            العودة للتسوق
           </Link>
         </div>
       </main>
@@ -169,9 +279,7 @@ export function OrderConfirmation({
             {summary.fulfillmentLabel ?? summary.fulfillmentDate ?? "—"}
           </p>
         )}
-        <p className="mb-3 text-muted">
-          احتفظ برقم الطلب لمتابعة حالته.
-        </p>
+        <p className="mb-3 text-muted">احتفظ برقم الطلب لمتابعة حالته.</p>
         <p
           className="mb-5 break-all rounded-md bg-page p-3 text-sm font-semibold"
           dir="ltr"
@@ -226,12 +334,6 @@ export function OrderConfirmation({
         )}
 
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
-          <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
-            href="/track-order"
-          >
-            تتبع الطلب
-          </Link>
           <Link
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-soft-surface px-5 font-semibold text-warm"
             href="/"

@@ -1,7 +1,7 @@
 "use server";
 
 import { cairoBusinessDate } from "@/lib/order-mode";
-import { getPreorderDateOptions } from "@/lib/preorder-dates";
+import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 import { createClient } from "@/utils/supabase/server";
 
 const uuidPattern =
@@ -12,6 +12,7 @@ export type CreateOrderResult =
   | {
       ok: true;
       orderId: string;
+      orderNumber: string;
       subtotal: number;
       deliveryFee: number;
       total: number;
@@ -26,6 +27,7 @@ export type CreateOrderResult =
       ok: false;
       orderCreated: true;
       orderId: string;
+      orderNumber: string;
       subtotal: number;
       deliveryFee: number;
       total: number;
@@ -129,6 +131,31 @@ function amount(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+// Only the exact link the checkout builds is accepted. It keeps the stored
+// value canonical and prevents arbitrary URLs from reaching the database.
+const mapsUrlPattern =
+  /^https:\/\/www\.google\.com\/maps\?q=(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/;
+
+function normalizeCustomerLocationUrl(value: string): string | null {
+  const match = mapsUrlPattern.exec(value);
+  if (!match) return null;
+
+  const latitude = Number(match[1]);
+  const longitude = Number(match[2]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+
+  return `https://www.google.com/maps?q=${latitude},${longitude}`;
+}
+
 function mapCreateError(message: string): string {
   if (message.includes("customer_blocked")) {
     return "لا يمكن استلام الطلب لهذا الرقم لانه محظور. تواصل مع المتجر للمساعدة.";
@@ -174,6 +201,9 @@ function mapCreateError(message: string): string {
     message.includes("invalid_delivery_fee_configuration")
   ) {
     return "تعذر التحقق من إعدادات التوصيل. حاول مرة أخرى لاحقًا.";
+  }
+  if (message.includes("invalid_customer_location_url")) {
+    return "رابط الموقع غير صالح. أعد تحديد موقعك وحاول مرة أخرى.";
   }
   return "تعذر تسجيل الطلب. حاول مرة أخرى.";
 }
@@ -248,18 +278,27 @@ export async function createOrder(
   const notes = field(formData, "notes") ?? "";
   const paymentMethod = field(formData, "paymentMethod");
   const items = parseItems(field(formData, "items"));
+  const rawLocationUrl = field(formData, "customerLocationUrl");
+  const customerLocationUrl = rawLocationUrl
+    ? normalizeCustomerLocationUrl(rawLocationUrl)
+    : null;
+  if (rawLocationUrl && customerLocationUrl === null) {
+    return {
+      ok: false,
+      message: "رابط الموقع غير صالح. أعد تحديد موقعك وحاول مرة أخرى.",
+    };
+  }
   // The RPC only receives the delivery date. The mode is validated here and
   // must match that date; stock rules are derived from the date itself.
   const deliveryDate = field(formData, "deliveryDate");
   const normalizedPhone = phone ? normalizePhone(phone) : "";
   const normalizedAlternatePhone = normalizePhone(alternatePhone);
 
-
   // The client only suggests a date; validate it against server-generated
   // options before sending it to the RPC.
   const allowedDates = new Set([
     cairoBusinessDate(),
-    ...getPreorderDateOptions().map((option) => option.value),
+    ...(await getPreorderDateOptions()).map((option) => option.value),
   ]);
   if (!deliveryDate || !allowedDates.has(deliveryDate)) {
     return { ok: false, message: "تاريخ الاستلام المختار غير صالح." };
@@ -267,7 +306,6 @@ export async function createOrder(
   // The RPC only receives the date, so the mode must be consistent with it:
   // today's date means same-day stock rules, later dates mean preorder.
   const isSameDayDelivery = deliveryDate === cairoBusinessDate();
-
 
   if (
     !name ||
@@ -348,25 +386,41 @@ export async function createOrder(
     p_payment_method: paymentMethod,
     p_items: items.map(({ id, quantity }) => ({ id, quantity })),
     p_delivery_date: deliveryDate,
+    p_customer_location_url: customerLocationUrl,
   };
 
-  let { data, error } = await supabase.rpc("create_guest_order", rpcArgs);
+  let rpcResult = await supabase.rpc("create_guest_order", rpcArgs);
 
-  // Until the database function is updated to accept p_delivery_date, fall
-  // back to its current 8-argument signature so checkout keeps working.
-  if (error?.code === "PGRST202" && error.message.includes("p_delivery_date")) {
-    console.warn(
-      "create_guest_order uses legacy signature; delivery date not stored.",
-    );
-    delete rpcArgs.p_delivery_date;
-    ({ data, error } = await supabase.rpc("create_guest_order", rpcArgs));
+  // The 10-parameter migration may not be applied yet. In that case PostgREST
+  // returns PGRST202; retry with the legacy 9-parameter signature so checkout
+  // keeps working and the location is simply left empty.
+  if (
+    rpcResult.error &&
+    rpcResult.error.code === "PGRST202" &&
+    (rpcResult.error.message.includes("p_customer_location_url") ||
+      rpcResult.error.message.includes("Could not find the function"))
+  ) {
+    const legacyArgs: Record<string, unknown> = { ...rpcArgs };
+    delete legacyArgs.p_customer_location_url;
+    rpcResult = await supabase.rpc("create_guest_order", legacyArgs);
   }
 
+  // If the 10-parameter function exists but the column migration was not run,
+  // the wrapper fails with 42703 and rolls the whole order back. Retry with the
+  // legacy signature so the order still succeeds without the location.
+  if (
+    rpcResult.error &&
+    rpcResult.error.code === "42703" &&
+    rpcResult.error.message.includes("customer_location_url")
+  ) {
+    const legacyArgs: Record<string, unknown> = { ...rpcArgs };
+    delete legacyArgs.p_customer_location_url;
+    rpcResult = await supabase.rpc("create_guest_order", legacyArgs);
+  }
+
+  const { data, error } = rpcResult;
+
   if (error) {
-    console.error("Guest order creation failed.", {
-      code: error.code,
-      message: error.message,
-    });
     return { ok: false, message: mapCreateError(error.message) };
   }
 
@@ -376,7 +430,7 @@ export async function createOrder(
   // Prefer the human-facing ORD-### number; fall back to the UUID only for
   // older functions that do not return order_number yet.
   const orderId =
-    typeof rawOrderNumber === "string" && /^ORD-\d{3}$/.test(rawOrderNumber)
+    typeof rawOrderNumber === "string" && /^ORD-\d{3,}$/.test(rawOrderNumber)
       ? rawOrderNumber
       : typeof legacyId === "string" && uuidPattern.test(legacyId)
         ? legacyId
@@ -390,8 +444,9 @@ export async function createOrder(
     deliveryFee === null ||
     total === null
   ) {
-    console.error("Guest order RPC returned an invalid response.");
-    console.error(error);
+    // A null/empty result means the database function did not return the
+    // confirmation payload (for example, a STABLE stub returning no rows).
+    console.error("Guest order RPC returned an invalid response.", data, error);
     return {
       ok: false,
       message: "تم إرسال الطلب لكن تعذر قراءة بيانات التأكيد.",
@@ -402,6 +457,7 @@ export async function createOrder(
   return {
     ok: true,
     orderId,
+    orderNumber: orderId.startsWith("ORD-") ? orderId : "",
     subtotal,
     deliveryFee,
     total,

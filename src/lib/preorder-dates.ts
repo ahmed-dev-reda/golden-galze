@@ -1,7 +1,7 @@
 import { cairoBusinessDate } from "./order-mode";
 
-/** today + the next two days only */
-export const ORDER_DAY_OFFSETS = [0, 1, 2] as const;
+/** tomorrow + the next two days only (today is handled as same-day delivery) */
+export const ORDER_DAY_OFFSETS = [1, 2, 3] as const;
 
 export type PreorderDateOption = {
   value: string;
@@ -9,17 +9,19 @@ export type PreorderDateOption = {
   shortLabel: string;
 };
 
-/** Server-side helper: three selectable days, labelled by weekday name. */
-export function getPreorderDateOptions(): PreorderDateOption[] {
-  return ORDER_DAY_OFFSETS.map((days) => {
-    const value = cairoBusinessDate(days);
-    const date = new Date(`${value}T12:00:00Z`);
-    const label = new Intl.DateTimeFormat("ar-EG", {
-      weekday: "long",
-      timeZone: "UTC",
-    }).format(date);
-    return { value, label, shortLabel: label };
-  });
+/** Arabic weekday label for a Cairo business date (YYYY-MM-DD). */
+export function arabicWeekdayLabel(value: string): string {
+  const date = new Date(`${value}T12:00:00Z`);
+  return new Intl.DateTimeFormat("ar-EG", {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function buildPreorderDateOption(days: number): PreorderDateOption {
+  const value = cairoBusinessDate(days);
+  const label = arabicWeekdayLabel(value);
+  return { value, label, shortLabel: label };
 }
 
 export function daysBetweenCairoDates(from: string, to: string): number {

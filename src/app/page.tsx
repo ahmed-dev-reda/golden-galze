@@ -4,7 +4,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { ProductGridSkeleton } from "@/components/products/product-skeleton-grid";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getPreorderDateOptions } from "@/lib/preorder-dates";
+import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 
 export default function HomePage() {
   return (
@@ -29,7 +29,7 @@ async function HomeContent() {
       <section className="mx-auto w-[calc(100%-2rem)] max-w-6xl pt-4 sm:pt-6">
         <OrderModeSelector
           todayDate={cairoBusinessDate()}
-          preorderDates={getPreorderDateOptions()}
+          preorderDates={await getPreorderDateOptions()}
         />
       </section>
       <section
