@@ -421,7 +421,7 @@ export function CheckoutForm({
               <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
                 اختار تاريخ الاستلام
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {preorderDates.map((option) => (
                   <button
                     key={option.value}
@@ -436,7 +436,7 @@ export function CheckoutForm({
                         : "border-field-line bg-white text-warm hover:bg-brand-light"
                     }`}
                   >
-                    {option.label}
+                    {option.displayLabel}
                   </button>
                 ))}
               </div>

@@ -1,12 +1,17 @@
 import { cairoBusinessDate } from "./order-mode";
 
-/** tomorrow + the next two days only (today is handled as same-day delivery) */
-export const ORDER_DAY_OFFSETS = [1, 2, 3] as const;
+/** tomorrow + the day after only (today is handled as same-day delivery) */
+export const ORDER_DAY_OFFSETS = [1, 2] as const;
 
 export type PreorderDateOption = {
   value: string;
+  /** Weekday only; used to match the admin working days. */
   label: string;
   shortLabel: string;
+  /** Relative name shown on the booking button: بكرة / بعد بكرة. */
+  relativeLabel: string;
+  /** Full button text: relative name, weekday and date. */
+  displayLabel: string;
 };
 
 /** Arabic weekday label for a Cairo business date (YYYY-MM-DD). */
@@ -18,10 +23,30 @@ export function arabicWeekdayLabel(value: string): string {
   }).format(date);
 }
 
+/** Arabic day and month label, e.g. "٥ ديسمبر". */
+export function arabicDateLabel(value: string): string {
+  const date = new Date(`${value}T12:00:00Z`);
+  return new Intl.DateTimeFormat("ar-EG", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function buildPreorderDateOption(days: number): PreorderDateOption {
   const value = cairoBusinessDate(days);
   const label = arabicWeekdayLabel(value);
-  return { value, label, shortLabel: label };
+  const dateLabel = arabicDateLabel(value);
+  const relativeLabel =
+    days === 1 ? "حجز بكرة" : days === 2 ? "بعد بكرة" : label;
+  const displayLabel = `${relativeLabel} — ${label} ${dateLabel}`;
+  return {
+    value,
+    label,
+    shortLabel: label,
+    relativeLabel,
+    displayLabel,
+  };
 }
 
 export function daysBetweenCairoDates(from: string, to: string): number {

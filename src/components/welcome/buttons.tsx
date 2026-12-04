@@ -68,21 +68,21 @@ export function OrderModeSelector({
         <p className={`mb-1.5 ${"text-[12px] font-semibold text-[#493a34]"}`}>
           اختار تاريخ الاستلام
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {preorderDates.map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={activePreorderDate?.value === option.value}
               onClick={() => setPreorderDate(option.value)}
-              title={option.label}
+              title={option.displayLabel}
               className={`min-h-9 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
                 activePreorderDate?.value === option.value
                   ? "border-brand bg-brand text-white"
                   : "border-line bg-white text-warm hover:bg-brand-light"
               }`}
             >
-              {option.shortLabel}
+              {option.displayLabel}
             </button>
           ))}
         </div>
