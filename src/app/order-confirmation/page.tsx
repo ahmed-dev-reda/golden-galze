@@ -32,7 +32,6 @@ function ConfirmationLoading() {
 export default function OrderConfirmationPage({
   searchParams,
 }: OrderConfirmationPageProps) {
-  
   return (
     <Suspense fallback={<ConfirmationLoading />}>
       <ConfirmationContent searchParams={searchParams} />
@@ -55,11 +54,11 @@ async function getStoreWhatsAppNumber(): Promise<string> {
 async function ConfirmationContent({
   searchParams,
 }: OrderConfirmationPageProps) {
+  await connection();
   const [params, whatsappNumber] = await Promise.all([
     searchParams,
     getStoreWhatsAppNumber(),
   ]);
-  await connection();
   const orderId =
     params.orderId && orderIdPattern.test(params.orderId) ? params.orderId : "";
   const orderNumber =
