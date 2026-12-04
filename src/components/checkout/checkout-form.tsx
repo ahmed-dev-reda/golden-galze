@@ -261,7 +261,12 @@ export function CheckoutForm({
       formData.set(
         "items",
         JSON.stringify(
-          items.map(({ id, quantity }) => ({ id, quantity, mode })),
+          items.map(({ id, quantity, name }) => ({
+            id,
+            quantity,
+            mode,
+            name,
+          })),
         ),
       );
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { cairoBusinessDate } from "@/lib/order-mode";
 import {
   ADDRESS_LIMITS,
@@ -7,6 +8,7 @@ import {
   formatDeliveryAddress,
 } from "@/lib/address";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
+import { sendTelegramOrderNotification } from "@/lib/telegram";
 import { createClient } from "@/utils/supabase/server";
 
 const uuidPattern =
@@ -58,7 +60,13 @@ export type TrackOrderResult =
   | { ok: true; order: TrackedOrder }
   | { ok: false; message: string };
 
-type OrderItemInput = { id: string; quantity: number; mode?: unknown };
+type OrderItemInput = {
+  id: string;
+  quantity: number;
+  mode?: unknown;
+  /** Display name sent by the checkout, used only for the admin notification. */
+  name?: string;
+};
 
 function field(formData: FormData, name: string): string | null {
   const value = formData.get(name);
@@ -105,12 +113,19 @@ function parseItems(value: string | null): OrderItemInput[] | null {
     }
 
     ids.add(entry.id);
+    // The name is optional and only used for the admin notification. The RPC
+    // still prices and validates the products from their ids alone.
+    const displayName =
+      typeof entry.name === "string"
+        ? entry.name.trim().replace(/\s+/g, " ").slice(0, 80)
+        : "";
     items.push({
       id: entry.id,
       quantity: entry.quantity,
       ...(Object.prototype.hasOwnProperty.call(entry, "mode")
         ? { mode: entry.mode }
         : {}),
+      ...(displayName ? { name: displayName } : {}),
     });
   }
 
@@ -465,6 +480,31 @@ export async function createOrder(
       message: "تم إرسال الطلب لكن تعذر قراءة بيانات التأكيد.",
     };
   }
+
+  // Notify the admin only after the order succeeded and the confirmation
+  // payload is valid. `after` runs once the response is sent, so a slow or
+  // failing Telegram call never delays checkout, never changes the result, and
+  // never causes the order RPC to run again.
+  after(async () => {
+    await sendTelegramOrderNotification({
+      orderNumber: orderId,
+      customerName: name,
+      phone: normalizedPhone,
+      alternatePhone: normalizedAlternatePhone,
+      city,
+      address,
+      items: items.map((item) => ({
+        name: item.name ?? `#${item.id.slice(0, 8)}`,
+        quantity: item.quantity,
+      })),
+      subtotal,
+      deliveryFee,
+      total,
+      paymentMethod,
+      deliveryDate,
+      locationUrl: customerLocationUrl,
+    });
+  });
 
   // No payment images are uploaded or linked anymore.
   return {
