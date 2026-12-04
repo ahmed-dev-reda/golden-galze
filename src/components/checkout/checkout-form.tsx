@@ -4,18 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createOrder } from "@/app/actions/orders";
-import {
-  ADDRESS_LIMITS,
-  formatDeliveryAddress,
-} from "@/lib/address";
+import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/address";
 import { formatPrice, productName } from "@/lib/format";
-import { buildOrderMessage } from "@/lib/order-message";
 import {
   arabicWeekdayLabel,
   type PreorderDateOption,
 } from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
 import { LocationPicker } from "./location-picker";
 
@@ -44,7 +39,10 @@ function locationErrorMessage(code: number): string {
   return "تعذر تحديد موقعك. حاول مرة أخرى أو أكمل الطلب بدون تحديد الموقع.";
 }
 
-function mapsUrlFromCoordinates(latitude: number, longitude: number): string | null {
+function mapsUrlFromCoordinates(
+  latitude: number,
+  longitude: number,
+): string | null {
   const lat = Number(latitude.toFixed(6));
   const lng = Number(longitude.toFixed(6));
   if (
@@ -56,14 +54,6 @@ function mapsUrlFromCoordinates(latitude: number, longitude: number): string | n
     return null;
   }
   return `https://www.google.com/maps?q=${lat},${lng}`;
-}
-
-function closeWindowSafely(target: Window | null) {
-  try {
-    target?.close();
-  } catch {
-    // The browser may already have closed or navigated the tab.
-  }
 }
 
 export function CheckoutForm({
@@ -197,7 +187,6 @@ export function CheckoutForm({
       return;
     }
     setIsSubmitting(true);
-    let whatsappTab: Window | null = null;
     try {
       const formData = new FormData(event.currentTarget);
       const readField = (name: string) => {
@@ -252,10 +241,7 @@ export function CheckoutForm({
       formData.set("street", street);
       formData.set("building", building);
       formData.set("landmark", landmark);
-      formData.set(
-        "address",
-        detailAddress,
-      );
+      formData.set("address", detailAddress);
       formData.set("orderMode", mode);
       formData.set("deliveryDate", selectedDeliveryDate);
       formData.set(
@@ -269,13 +255,6 @@ export function CheckoutForm({
           })),
         ),
       );
-
-      // Open the tab during the submit gesture so popup blockers allow it.
-      // It stays blank until the order succeeds, then receives the WhatsApp
-      // message with the order details.
-      if (settings.whatsapp) {
-        whatsappTab = window.open("", "_blank");
-      }
 
       const result = await createOrder(formData);
       if (!result.ok && !("orderCreated" in result)) {
@@ -318,45 +297,12 @@ export function CheckoutForm({
       };
 
       try {
-        sessionStorage.setItem(
-          confirmationStorageKey,
-          JSON.stringify(summary),
-        );
+        sessionStorage.setItem(confirmationStorageKey, JSON.stringify(summary));
       } catch (storageError) {
         console.error(
           "Unable to save the order confirmation summary.",
           storageError,
         );
-      }
-
-      // Send the order details to the store on WhatsApp as soon as the order
-      // succeeds. The tab was opened during the submit gesture to avoid popup
-      // blocking. If the browser still blocks it, open WhatsApp in the current
-      // tab so the handoff always happens.
-      const reference = completedOrder.orderNumber || completedOrder.orderId;
-      const whatsappUrl = buildWhatsAppUrl(
-        settings.whatsapp,
-        buildOrderMessage(summary, reference),
-      );
-      if (whatsappUrl) {
-        let openedInNewTab = false;
-        if (whatsappTab && !whatsappTab.closed) {
-          try {
-            whatsappTab.location.href = whatsappUrl;
-            whatsappTab.focus();
-            openedInNewTab = true;
-          } catch {
-            // Fall back to the current tab below.
-          }
-        }
-
-        if (!openedInNewTab) {
-          clearCart();
-          window.location.assign(whatsappUrl);
-          return;
-        }
-
-        whatsappTab = null;
       }
 
       clearCart();
@@ -367,7 +313,6 @@ export function CheckoutForm({
       console.error("Checkout submission failed.", submitError);
       setError("تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.");
     } finally {
-      closeWindowSafely(whatsappTab);
       setIsSubmitting(false);
     }
   }
@@ -627,13 +572,13 @@ export function CheckoutForm({
                   className="m-0 rounded-md bg-[#fff6e8] p-3 text-sm text-[#72511f]"
                   role="status"
                 >
-                  لازم تحدد موقع التوصيل على الخريطة أو بزر «تحديد موقعي» قبل تأكيد
-                  الطلب.
+                  لازم تحدد موقع التوصيل على الخريطة أو بزر «تحديد موقعي» قبل
+                  تأكيد الطلب.
                 </p>
               )}
               <p className="m-0 text-[12px] leading-5 text-muted">
-                موقع التوصيل مطلوب عشان المندوب يوصلك بسرعة ودقة. تقدر تحدد موقعك
-                تلقائيًا أو تختاره بنفسك على الخريطة.
+                موقع التوصيل مطلوب عشان المندوب يوصلك بسرعة ودقة. تقدر تحدد
+                موقعك تلقائيًا أو تختاره بنفسك على الخريطة.
               </p>
             </div>
 
