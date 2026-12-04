@@ -4,13 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createOrder } from "@/app/actions/orders";
+import {
+  ADDRESS_LIMITS,
+  formatDeliveryAddress,
+} from "@/lib/address";
 import { formatPrice, productName } from "@/lib/format";
+import { buildOrderMessage } from "@/lib/order-message";
 import {
   arabicWeekdayLabel,
   type PreorderDateOption,
 } from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
+import { LocationPicker } from "./location-picker";
 
 type CheckoutFormProps = {
   settings: StorefrontSettings;
@@ -22,20 +29,6 @@ const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
 const labelClass = "text-[13px] font-semibold text-[#493a34]";
 const confirmationStorageKey = "golden-glaze-last-order";
-const maxAddressLength = 500;
-
-function combineDeliveryAddress(city: string, detailed: string): string {
-  const clean = (value: string) => value.trim().replace(/\s+/g, " ");
-  const cityPart = clean(city);
-  const detailedPart = clean(detailed);
-
-  return [
-    cityPart ? `المنطقة: ${cityPart}` : "",
-    detailedPart ? `العنوان التفصيلي: ${detailedPart}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
 
 /** رسالة عربية واضحة لكل سبب فشل في تحديد الموقع. */
 function locationErrorMessage(code: number): string {
@@ -65,6 +58,14 @@ function mapsUrlFromCoordinates(latitude: number, longitude: number): string | n
   return `https://www.google.com/maps?q=${lat},${lng}`;
 }
 
+function closeWindowSafely(target: Window | null) {
+  try {
+    target?.close();
+  } catch {
+    // The browser may already have closed or navigated the tab.
+  }
+}
+
 export function CheckoutForm({
   settings,
   todayDate,
@@ -85,7 +86,12 @@ export function CheckoutForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [locationUrl, setLocationUrl] = useState("");
+  const [locationCoords, setLocationCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
 
@@ -141,6 +147,10 @@ export function CheckoutForm({
           return;
         }
         setLocationUrl(url);
+        setLocationCoords({
+          lat: Number(position.coords.latitude.toFixed(6)),
+          lng: Number(position.coords.longitude.toFixed(6)),
+        });
         setLocationConfirmed(true);
       },
       (geoError) => {
@@ -153,6 +163,19 @@ export function CheckoutForm({
         maximumAge: 0,
       },
     );
+  }
+
+  function handleMapConfirm({ lat, lng }: { lat: number; lng: number }) {
+    const url = mapsUrlFromCoordinates(lat, lng);
+    if (!url) {
+      setLocationError("تعذر قراءة الإحداثيات المختارة. جرّب مرة أخرى.");
+      return;
+    }
+    setLocationError("");
+    setLocationUrl(url);
+    setLocationCoords({ lat, lng });
+    setLocationConfirmed(true);
+    setIsMapOpen(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -169,27 +192,70 @@ export function CheckoutForm({
       );
       return;
     }
+    if (!locationUrl) {
+      setError("حدد موقع التوصيل على الخريطة قبل تأكيد الطلب.");
+      return;
+    }
     setIsSubmitting(true);
+    let whatsappTab: Window | null = null;
     try {
       const formData = new FormData(event.currentTarget);
-      const detailedAddress =
-        typeof formData.get("address") === "string"
-          ? String(formData.get("address"))
+      const readField = (name: string) => {
+        const value = formData.get(name);
+        return typeof value === "string"
+          ? value.trim().replace(/\s+/g, " ")
           : "";
-      const fullAddress = combineDeliveryAddress(city, detailedAddress);
-      if (fullAddress.length < 8) {
-        setError("اكتب عنوان توصيل واضحًا قبل تأكيد الطلب.");
+      };
+      const street = readField("street");
+      const building = readField("building");
+      const landmark = readField("landmark");
+      const fullAddress = formatDeliveryAddress({
+        area: city,
+        street,
+        building,
+        landmark,
+      });
+      const detailAddress = formatDeliveryAddress({
+        area: "",
+        street,
+        building,
+        landmark,
+      });
+      if (!street) {
+        setError("اكتب اسم الشارع قبل تأكيد الطلب.");
         return;
       }
-      if (fullAddress.length > maxAddressLength) {
+      if (!building) {
+        setError("اكتب رقم العمارة أو اسم المبنى قبل تأكيد الطلب.");
+        return;
+      }
+      if (street.length < 2 || street.length > ADDRESS_LIMITS.street) {
+        setError("اسم الشارع لازم يكون بين حرفين و120 حرفًا.");
+        return;
+      }
+      if (building.length > ADDRESS_LIMITS.building) {
+        setError("رقم العمارة أو اسم المبنى لازم يكون 40 حرفًا أو أقل.");
+        return;
+      }
+      if (landmark.length > ADDRESS_LIMITS.landmark) {
+        setError("العلامة المميزة لازم تكون 100 حرف أو أقل.");
+        return;
+      }
+      if (fullAddress.length > ADDRESS_LIMITS.combined) {
         setError(
-          "العنوان الإجمالي (المنطقة + العنوان التفصيلي) تجاوز 500 حرف. قصّر العنوان التفصيلي حتى يُحفظ كاملًا دون حذف أي جزء.",
+          "العنوان الإجمالي تجاوز 500 حرف. قصّر الشارع أو العلامة المميزة حتى يُحفظ كاملًا.",
         );
         return;
       }
-      // Only readable text goes to p_address; no coordinates are stored.
-      // The existing RPC/customer logic keeps using v_full_address.
-      formData.set("address", fullAddress);
+      // Send the separated fields and the detail text. The server rebuilds the
+      // final address and the RPC prepends the area from p_city.
+      formData.set("street", street);
+      formData.set("building", building);
+      formData.set("landmark", landmark);
+      formData.set(
+        "address",
+        detailAddress,
+      );
       formData.set("orderMode", mode);
       formData.set("deliveryDate", selectedDeliveryDate);
       formData.set(
@@ -199,6 +265,13 @@ export function CheckoutForm({
         ),
       );
 
+      // Open the tab during the submit gesture so popup blockers allow it.
+      // It stays blank until the order succeeds, then receives the WhatsApp
+      // message with the order details.
+      if (settings.whatsapp) {
+        whatsappTab = window.open("", "_blank");
+      }
+
       const result = await createOrder(formData);
       if (!result.ok && !("orderCreated" in result)) {
         setError(result.message);
@@ -206,40 +279,43 @@ export function CheckoutForm({
       }
       const completedOrder = result;
 
+      const summary = {
+        orderId: completedOrder.orderId,
+        subtotal: completedOrder.subtotal,
+        deliveryFee: completedOrder.deliveryFee,
+        total: completedOrder.total,
+        paymentMethod: completedOrder.paymentMethod,
+        receiptUploaded: false,
+        orderMode: mode,
+        items: items.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: item.price,
+        })),
+        notes:
+          typeof formData.get("notes") === "string"
+            ? String(formData.get("notes")).trim()
+            : "",
+        deliveryArea: city,
+        address: detailAddress,
+        customerLocationUrl: locationUrl,
+        fulfillmentDate: selectedDeliveryDate,
+        fulfillmentLabel: `${arabicWeekdayLabel(selectedDeliveryDate)} — ${selectedDeliveryDate}`,
+
+        customerName:
+          typeof formData.get("name") === "string"
+            ? String(formData.get("name")).trim()
+            : "",
+        customerPhone:
+          typeof formData.get("phone") === "string"
+            ? String(formData.get("phone")).trim()
+            : "",
+      };
+
       try {
         sessionStorage.setItem(
           confirmationStorageKey,
-          JSON.stringify({
-            orderId: completedOrder.orderId,
-            subtotal: completedOrder.subtotal,
-            deliveryFee: completedOrder.deliveryFee,
-            total: completedOrder.total,
-            paymentMethod: completedOrder.paymentMethod,
-            receiptUploaded: false,
-            orderMode: mode,
-            items: items.map((item) => ({
-              name: item.name,
-              quantity: item.quantity,
-              unitPrice: item.price,
-            })),
-            notes:
-              typeof formData.get("notes") === "string"
-                ? String(formData.get("notes")).trim()
-                : "",
-            deliveryArea: city,
-            address: detailedAddress.trim(),
-            fulfillmentDate: selectedDeliveryDate,
-            fulfillmentLabel: `${arabicWeekdayLabel(selectedDeliveryDate)} — ${selectedDeliveryDate}`,
-
-            customerName:
-              typeof formData.get("name") === "string"
-                ? String(formData.get("name")).trim()
-                : "",
-            customerPhone:
-              typeof formData.get("phone") === "string"
-                ? String(formData.get("phone")).trim()
-                : "",
-          }),
+          JSON.stringify(summary),
         );
       } catch (storageError) {
         console.error(
@@ -247,6 +323,24 @@ export function CheckoutForm({
           storageError,
         );
       }
+
+      // Send the order details to the store on WhatsApp as soon as the order
+      // succeeds. The tab was opened during the submit gesture to avoid popup
+      // blocking, and the confirmation page stays available as a fallback.
+      const reference = completedOrder.orderNumber || completedOrder.orderId;
+      const whatsappUrl = buildWhatsAppUrl(
+        settings.whatsapp,
+        buildOrderMessage(summary, reference),
+      );
+      if (whatsappUrl) {
+        if (whatsappTab && !whatsappTab.closed) {
+          whatsappTab.location.href = whatsappUrl;
+          whatsappTab = null;
+        } else {
+          window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+        }
+      }
+
       clearCart();
       router.push(
         `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&orderNumber=${encodeURIComponent(completedOrder.orderNumber)}`,
@@ -255,6 +349,7 @@ export function CheckoutForm({
       console.error("Checkout submission failed.", submitError);
       setError("تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.");
     } finally {
+      closeWindowSafely(whatsappTab);
       setIsSubmitting(false);
     }
   }
@@ -378,7 +473,7 @@ export function CheckoutForm({
               className={`flex flex-col gap-1.5 ${labelClass}`}
               htmlFor="city"
             >
-              منطقة التوصيل
+              المنطقة
               <select
                 className={fieldClass}
                 id="city"
@@ -400,17 +495,45 @@ export function CheckoutForm({
               </select>
             </label>
             <label
-              className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
-              htmlFor="address"
+              className={`flex flex-col gap-1.5 ${labelClass}`}
+              htmlFor="building"
             >
-              العنوان بالتفصيل
-              <textarea
-                className={`${fieldClass} min-h-[86px]`}
-                id="address"
-                name="address"
-                minLength={8}
-                maxLength={500}
+              العمارة / رقم المبنى
+              <input
+                className={fieldClass}
+                id="building"
+                name="building"
+                maxLength={ADDRESS_LIMITS.building}
+                placeholder="مثال: عمارة 12"
                 required
+              />
+            </label>
+            <label
+              className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+              htmlFor="street"
+            >
+              الشارع
+              <input
+                className={fieldClass}
+                id="street"
+                name="street"
+                minLength={2}
+                maxLength={ADDRESS_LIMITS.street}
+                placeholder="مثال: شارع أحمد عرابي"
+                required
+              />
+            </label>
+            <label
+              className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+              htmlFor="landmark"
+            >
+              علامة مميزة (اختياري)
+              <input
+                className={fieldClass}
+                id="landmark"
+                name="landmark"
+                maxLength={ADDRESS_LIMITS.landmark}
+                placeholder="مثال: بجوار صيدلية العزبي"
               />
             </label>
 
@@ -428,7 +551,7 @@ export function CheckoutForm({
             </label>
 
             <div className="flex flex-col gap-2 sm:col-span-2">
-              <span className={labelClass}>موقع التوصيل (اختياري)</span>
+              <span className={labelClass}>موقع التوصيل (مطلوب)</span>
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand bg-white px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
@@ -442,6 +565,16 @@ export function CheckoutForm({
                     : locationUrl
                       ? "إعادة تحديد الموقع 📍"
                       : "تحديد موقعي 📍"}
+                </button>
+                <button
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-brand bg-white px-4 text-sm font-semibold text-brand transition-colors hover:bg-brand-light sm:w-auto"
+                  type="button"
+                  onClick={() => {
+                    setLocationError("");
+                    setIsMapOpen(true);
+                  }}
+                >
+                  تحديد على الخريطة 🗺️
                 </button>
                 {locationUrl && (
                   <a
@@ -471,9 +604,18 @@ export function CheckoutForm({
                   {locationError}
                 </p>
               )}
+              {!locationUrl && (
+                <p
+                  className="m-0 rounded-md bg-[#fff6e8] p-3 text-sm text-[#72511f]"
+                  role="status"
+                >
+                  لازم تحدد موقع التوصيل على الخريطة أو بزر «تحديد موقعي» قبل تأكيد
+                  الطلب.
+                </p>
+              )}
               <p className="m-0 text-[12px] leading-5 text-muted">
-                تحديد الموقع اختياري، ويساعد المندوب يوصل لك أسرع. لو رفضت الإذن
-                تقدر تكمل الطلب عادي.
+                موقع التوصيل مطلوب عشان المندوب يوصلك بسرعة ودقة. تقدر تحدد موقعك
+                تلقائيًا أو تختاره بنفسك على الخريطة.
               </p>
             </div>
 
@@ -596,6 +738,15 @@ export function CheckoutForm({
           </Link>
         </aside>
       </div>
+
+      {isMapOpen && (
+        <LocationPicker
+          initialLat={locationCoords?.lat}
+          initialLng={locationCoords?.lng}
+          onClose={() => setIsMapOpen(false)}
+          onConfirm={handleMapConfirm}
+        />
+      )}
     </main>
   );
 }

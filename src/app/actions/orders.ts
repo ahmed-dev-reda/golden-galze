@@ -1,6 +1,11 @@
 "use server";
 
 import { cairoBusinessDate } from "@/lib/order-mode";
+import {
+  ADDRESS_LIMITS,
+  cleanAddressPart,
+  formatDeliveryAddress,
+} from "@/lib/address";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 import { createClient } from "@/utils/supabase/server";
 
@@ -274,15 +279,36 @@ export async function createOrder(
   const phone = field(formData, "phone");
   const alternatePhone = field(formData, "alternatePhone") ?? "";
   const city = field(formData, "city");
-  const address = field(formData, "address");
+  const rawAddress = field(formData, "address");
+  const street = cleanAddressPart(field(formData, "street"));
+  const building = cleanAddressPart(field(formData, "building"));
+  const landmark = cleanAddressPart(field(formData, "landmark"));
+  // The checkout sends separated fields; older clients may still send one
+  // address. Build the organized text server-side when parts are present.
+  const hasStructuredAddress = street !== "" || building !== "";
+  // The RPC stores `المنطقة: {p_city}` itself, then appends p_address under
+  // "العنوان". So p_address must contain the details only, otherwise the area
+  // is duplicated in the saved customer address.
+  const address = hasStructuredAddress
+    ? formatDeliveryAddress({
+        area: "",
+        street,
+        building,
+        landmark,
+      })
+    : (rawAddress ?? "");
   const notes = field(formData, "notes") ?? "";
   const paymentMethod = field(formData, "paymentMethod");
   const items = parseItems(field(formData, "items"));
   const rawLocationUrl = field(formData, "customerLocationUrl");
-  const customerLocationUrl = rawLocationUrl
-    ? normalizeCustomerLocationUrl(rawLocationUrl)
-    : null;
-  if (rawLocationUrl && customerLocationUrl === null) {
+  if (!rawLocationUrl) {
+    return {
+      ok: false,
+      message: "حدد موقع التوصيل على الخريطة قبل تأكيد الطلب.",
+    };
+  }
+  const customerLocationUrl = normalizeCustomerLocationUrl(rawLocationUrl);
+  if (customerLocationUrl === null) {
     return {
       ok: false,
       message: "رابط الموقع غير صالح. أعد تحديد موقعك وحاول مرة أخرى.",
@@ -307,6 +333,21 @@ export async function createOrder(
   // today's date means same-day stock rules, later dates mean preorder.
   const isSameDayDelivery = deliveryDate === cairoBusinessDate();
 
+  const structuredAddressIsValid =
+    !hasStructuredAddress ||
+    (street.length >= 2 &&
+      street.length <= ADDRESS_LIMITS.street &&
+      building.length >= 1 &&
+      building.length <= ADDRESS_LIMITS.building &&
+      landmark.length <= ADDRESS_LIMITS.landmark);
+  const addressIsValid = hasStructuredAddress
+    ? structuredAddressIsValid &&
+      address.length > 0 &&
+      address.length <= ADDRESS_LIMITS.combined
+    : Boolean(address) &&
+      address.length >= 8 &&
+      address.length <= ADDRESS_LIMITS.combined;
+
   if (
     !name ||
     name.length < 2 ||
@@ -315,10 +356,8 @@ export async function createOrder(
     (normalizedAlternatePhone !== "" &&
       !phonePattern.test(normalizedAlternatePhone)) ||
     !city ||
-    city.length > 100 ||
-    !address ||
-    address.length < 8 ||
-    address.length > 500 ||
+    city.length > ADDRESS_LIMITS.area ||
+    !addressIsValid ||
     notes.length > 500 ||
     !items ||
     (paymentMethod !== "cash" && paymentMethod !== "instapay")
@@ -389,36 +428,10 @@ export async function createOrder(
     p_customer_location_url: customerLocationUrl,
   };
 
-  let rpcResult = await supabase.rpc("create_guest_order", rpcArgs);
-
-  // The 10-parameter migration may not be applied yet. In that case PostgREST
-  // returns PGRST202; retry with the legacy 9-parameter signature so checkout
-  // keeps working and the location is simply left empty.
-  if (
-    rpcResult.error &&
-    rpcResult.error.code === "PGRST202" &&
-    (rpcResult.error.message.includes("p_customer_location_url") ||
-      rpcResult.error.message.includes("Could not find the function"))
-  ) {
-    const legacyArgs: Record<string, unknown> = { ...rpcArgs };
-    delete legacyArgs.p_customer_location_url;
-    rpcResult = await supabase.rpc("create_guest_order", legacyArgs);
-  }
-
-  // If the 10-parameter function exists but the column migration was not run,
-  // the wrapper fails with 42703 and rolls the whole order back. Retry with the
-  // legacy signature so the order still succeeds without the location.
-  if (
-    rpcResult.error &&
-    rpcResult.error.code === "42703" &&
-    rpcResult.error.message.includes("customer_location_url")
-  ) {
-    const legacyArgs: Record<string, unknown> = { ...rpcArgs };
-    delete legacyArgs.p_customer_location_url;
-    rpcResult = await supabase.rpc("create_guest_order", legacyArgs);
-  }
-
-  const { data, error } = rpcResult;
+  // The location is required, so there is no legacy fallback that would save
+  // the order without it. If the deployed function is out of date, the error
+  // is surfaced instead of silently dropping the location.
+  const { data, error } = await supabase.rpc("create_guest_order", rpcArgs);
 
   if (error) {
     return { ok: false, message: mapCreateError(error.message) };

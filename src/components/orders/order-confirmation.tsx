@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice, productName } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { buildOrderMessage } from "@/lib/order-message";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type OrderSummaryItem = {
@@ -28,6 +29,7 @@ type OrderSummary = {
   notes?: string;
   deliveryArea?: string;
   address?: string;
+  customerLocationUrl?: string;
 };
 
 const confirmationStorageKey = "golden-glaze-last-order";
@@ -108,7 +110,9 @@ function parseSummary(value: unknown): OrderSummary | null {
     (record.notes !== undefined && typeof record.notes !== "string") ||
     (record.deliveryArea !== undefined &&
       typeof record.deliveryArea !== "string") ||
-    (record.address !== undefined && typeof record.address !== "string")
+    (record.address !== undefined && typeof record.address !== "string") ||
+    (record.customerLocationUrl !== undefined &&
+      typeof record.customerLocationUrl !== "string")
   ) {
     return null;
   }
@@ -120,54 +124,6 @@ function parseSummary(value: unknown): OrderSummary | null {
   }
 
   return { ...(record as OrderSummary), items };
-}
-
-function buildOrderMessage(
-  summary: OrderSummary,
-  reference: string,
-): string {
-  const lines: string[] = ["مرحبًا 👋 ده ملخص طلبي:", ""];
-
-  lines.push(`🧾 رقم الطلب: ${reference}`);
-  if (summary.customerName) lines.push(`👤 الاسم: ${summary.customerName}`);
-  if (summary.customerPhone) lines.push(`📞 الهاتف: ${summary.customerPhone}`);
-  if (summary.deliveryArea) lines.push(`📍 المنطقة: ${summary.deliveryArea}`);
-  if (summary.address) lines.push(`🏠 العنوان: ${summary.address}`);
-
-  if (summary.orderMode === "preorder") {
-    lines.push("🗓️ نوع الطلب: حجز مسبق");
-  } else if (summary.orderMode === "today") {
-    lines.push("🗓️ نوع الطلب: طلب لليوم");
-  }
-  const fulfillment = summary.fulfillmentLabel ?? summary.fulfillmentDate;
-  if (fulfillment) lines.push(`📅 تاريخ الاستلام: ${fulfillment}`);
-
-  if (summary.items && summary.items.length > 0) {
-    lines.push("", "🍩 المنتجات:");
-    for (const item of summary.items) {
-      lines.push(
-        `• ${item.quantity} × ${productName(item.name)} — ${formatPrice(
-          item.unitPrice * item.quantity,
-        )}`,
-      );
-    }
-  }
-
-  lines.push(
-    "",
-    `💰 المجموع الفرعي: ${formatPrice(summary.subtotal)}`,
-    `🛵 التوصيل: ${formatPrice(summary.deliveryFee)}`,
-    `✅ الإجمالي: ${formatPrice(summary.total)}`,
-    `💳 طريقة الدفع: ${
-      summary.paymentMethod === "cash" ? "الدفع عند الاستلام" : "InstaPay"
-    }`,
-  );
-
-  if (summary.notes) {
-    lines.push("", `📝 ملاحظات: ${summary.notes}`);
-  }
-
-  return lines.join("\n");
 }
 
 export function OrderConfirmation({

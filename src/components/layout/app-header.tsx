@@ -29,10 +29,7 @@ export default function AppHeader() {
           href="/"
           aria-label="جولدن جليز دونات - الرئيسية"
         >
-          <Image src={logo} alt="G" width={40} height={40} />
-          <span>
-            جولدن جليز <b className="text-brand">دونات</b>
-          </span>
+          <Image src={logo} alt="G" width={50} height={50} />
         </Link>
 
         {/* Desktop Navigation */}

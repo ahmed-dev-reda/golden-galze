@@ -1,4 +1,5 @@
 import { OrderModeSelector } from "@/components/welcome/buttons";
+import { HomePageSkeleton } from "@/components/welcome/home-page-skeleton";
 import { cairoBusinessDate } from "@/lib/order-mode";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ProductGridSkeleton } from "@/components/products/product-skeleton-grid";
@@ -8,7 +9,7 @@ import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<ProductGridSkeleton />}>
+    <Suspense fallback={<HomePageSkeleton />}>
       <HomeContent />
     </Suspense>
   );

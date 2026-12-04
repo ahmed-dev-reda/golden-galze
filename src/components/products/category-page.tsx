@@ -3,6 +3,7 @@ import { OrderModeSelector } from "@/components/welcome/buttons";
 import { cairoBusinessDate } from "@/lib/order-mode";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ProductGridSkeleton } from "./product-skeleton-grid";
+import { CategoryPageSkeleton } from "./category-page-skeleton";
 import { connection } from "next/server";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
 
@@ -16,7 +17,7 @@ export async function CategoryPage({
   description: string;
 }) {
   return (
-    <Suspense fallback={<ProductGridSkeleton />}>
+    <Suspense fallback={<CategoryPageSkeleton />}>
       <CategoryContent category={category} title={title} description={description} />
     </Suspense>
   );
