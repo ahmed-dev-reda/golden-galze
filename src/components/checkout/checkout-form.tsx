@@ -326,19 +326,32 @@ export function CheckoutForm({
 
       // Send the order details to the store on WhatsApp as soon as the order
       // succeeds. The tab was opened during the submit gesture to avoid popup
-      // blocking, and the confirmation page stays available as a fallback.
+      // blocking. If the browser still blocks it, open WhatsApp in the current
+      // tab so the handoff always happens.
       const reference = completedOrder.orderNumber || completedOrder.orderId;
       const whatsappUrl = buildWhatsAppUrl(
         settings.whatsapp,
         buildOrderMessage(summary, reference),
       );
       if (whatsappUrl) {
+        let openedInNewTab = false;
         if (whatsappTab && !whatsappTab.closed) {
-          whatsappTab.location.href = whatsappUrl;
-          whatsappTab = null;
-        } else {
-          window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+          try {
+            whatsappTab.location.href = whatsappUrl;
+            whatsappTab.focus();
+            openedInNewTab = true;
+          } catch {
+            // Fall back to the current tab below.
+          }
         }
+
+        if (!openedInNewTab) {
+          clearCart();
+          window.location.assign(whatsappUrl);
+          return;
+        }
+
+        whatsappTab = null;
       }
 
       clearCart();
