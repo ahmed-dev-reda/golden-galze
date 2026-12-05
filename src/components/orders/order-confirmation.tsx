@@ -129,11 +129,9 @@ function parseSummary(value: unknown): OrderSummary | null {
 export function OrderConfirmation({
   orderId,
   whatsappNumber,
-  orderNumber,
 }: {
   orderId: string;
   whatsappNumber: string;
-  orderNumber: string;
 }) {
   const savedSummary = useSyncExternalStore(
     subscribeToStorage,
@@ -151,12 +149,7 @@ export function OrderConfirmation({
     }
   }, [orderId, savedSummary]);
 
-  const whatsappUrl = summary
-    ? buildWhatsAppUrl(
-        whatsappNumber,
-        buildOrderMessage(summary, orderNumber || orderId),
-      )
-    : null;
+  const whatsappUrl = buildWhatsAppUrl(whatsappNumber);
 
   if (!orderId) {
     return (

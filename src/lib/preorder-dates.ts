@@ -14,13 +14,26 @@ export type PreorderDateOption = {
   displayLabel: string;
 };
 
+/**
+ * Arabic weekdays using the exact spellings stored by the admin working-day
+ * settings (`WORKING_DAY_OPTIONS`). Deriving the labels from `Intl` produced
+ * "الاثنين" while the dashboard stores "الإثنين", which silently removed Monday
+ * from the booking dates on Sundays.
+ */
+const ARABIC_WEEKDAYS = [
+  "الأحد",
+  "الإثنين",
+  "الثلاثاء",
+  "الأربعاء",
+  "الخميس",
+  "الجمعة",
+  "السبت",
+] as const;
+
 /** Arabic weekday label for a Cairo business date (YYYY-MM-DD). */
 export function arabicWeekdayLabel(value: string): string {
   const date = new Date(`${value}T12:00:00Z`);
-  return new Intl.DateTimeFormat("ar-EG", {
-    weekday: "long",
-    timeZone: "UTC",
-  }).format(date);
+  return ARABIC_WEEKDAYS[date.getUTCDay()];
 }
 
 /** Arabic day and month label, e.g. "٥ ديسمبر". */

@@ -69,18 +69,8 @@ async function ConfirmationContent({
   ]);
   const orderId =
     params.orderId && orderIdPattern.test(params.orderId) ? params.orderId : "";
-  const orderNumber =
-    params.orderNumber && /^ORD-\d{3,}$/i.test(params.orderNumber)
-      ? params.orderNumber
-      : orderId.startsWith("ORD-")
-        ? orderId
-        : "";
 
   return (
-    <OrderConfirmation
-      orderId={orderId}
-      whatsappNumber={whatsappNumber}
-      orderNumber={orderNumber}
-    />
+    <OrderConfirmation orderId={orderId} whatsappNumber={whatsappNumber} />
   );
 }
