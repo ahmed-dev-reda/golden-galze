@@ -4,7 +4,6 @@ import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CheckoutPageSkeleton } from "@/components/checkout/checkout-page-skeleton";
 import { createClient } from "@/utils/supabase/server";
 import { parseStorefrontSettings } from "@/lib/storefront-settings";
-import { safeInstapayPaymentLink } from "@/lib/instapay";
 import { connection } from "next/server";
 import { cairoBusinessDate } from "@/lib/order-mode";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
@@ -66,9 +65,6 @@ async function CheckoutContent() {
       settings={settings}
       todayDate={cairoBusinessDate()}
       preorderDates={await getPreorderDateOptions()}
-      instapayPaymentLink={safeInstapayPaymentLink(
-        process.env.NEXT_PUBLIC_INSTAPAY_PAYMENT_LINK,
-      )}
     />
   );
 }

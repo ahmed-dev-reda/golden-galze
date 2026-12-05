@@ -11,6 +11,7 @@ import {
   type PreorderDateOption,
 } from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
+import { safeInstapayPaymentLink } from "@/lib/instapay";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
 import { LocationPicker } from "./location-picker";
 
@@ -18,7 +19,6 @@ type CheckoutFormProps = {
   settings: StorefrontSettings;
   todayDate: string;
   preorderDates: PreorderDateOption[];
-  instapayPaymentLink?: string;
 };
 
 const fieldClass =
@@ -71,7 +71,6 @@ export function CheckoutForm({
   settings,
   todayDate,
   preorderDates,
-  instapayPaymentLink = "",
 }: CheckoutFormProps) {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
@@ -118,6 +117,9 @@ export function CheckoutForm({
   const total = subtotal + deliveryFee;
   const hasPaymentMethod =
     settings.cashOnDeliveryEnabled || settings.instapayEnabled;
+  const instapayPaymentLink = safeInstapayPaymentLink(
+    settings.instapayPaymentLink,
+  );
   const canSubmit =
     settings.orderingEnabled &&
     hasPaymentMethod &&

@@ -1,3 +1,5 @@
+import { safeInstapayPaymentLink } from "@/lib/instapay";
+
 export const WORKING_DAY_OPTIONS = [
   "السبت",
   "الأحد",
@@ -17,6 +19,7 @@ export type StorefrontSettings = {
   cashOnDeliveryEnabled: boolean;
   instapayEnabled: boolean;
   instapayAccount: string;
+  instapayPaymentLink: string;
   whatsapp: string;
   workingDays: string[];
   holidays: string[];
@@ -88,6 +91,17 @@ export function parseStorefrontSettings(
     parsedDeliveryFees[area] = fee;
   }
 
+  // The admin dashboard stores the number and the optional payment link in the
+  // same `instapayAccount` value, separated by a newline.
+  const [instapayAccountLine, ...instapayLinkParts] =
+    instapayAccount.split(/\r?\n/);
+  const instapayAccountValue = instapayAccountLine.trim();
+  let instapayPaymentLink = instapayLinkParts.join("\n").trim();
+  if (!instapayPaymentLink && safeInstapayPaymentLink(instapayAccountValue)) {
+    // Older settings may store the payment link directly in the account field.
+    instapayPaymentLink = instapayAccountValue;
+  }
+
   return {
     orderingEnabled,
     closedMessage,
@@ -96,7 +110,8 @@ export function parseStorefrontSettings(
     deliveryFees: parsedDeliveryFees,
     cashOnDeliveryEnabled,
     instapayEnabled,
-    instapayAccount,
+    instapayAccount: instapayAccountValue,
+    instapayPaymentLink,
     whatsapp: typeof whatsapp === "string" ? whatsapp : "",
     workingDays: Array.isArray(workingDays) ? workingDays : [],
     holidays: Array.isArray(holidays) ? holidays : [],
