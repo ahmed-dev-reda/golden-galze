@@ -18,10 +18,10 @@ export const SITE_DESCRIPTION =
  */
 export const SERVICE_AREAS = ["العصافرة", "سيدي بشر"] as const;
 
-/** Existing brand asset (900x729) used for social sharing. */
+/** Dedicated 1200x630 social sharing card built from the brand logo. */
 export const DEFAULT_OG_IMAGE = {
-  url: "/logo.png",
-  width: 900,
-  height: 729,
+  url: "/og-image.png",
+  width: 1200,
+  height: 630,
   alt: "شعار جولدن جليز دونات",
 };
