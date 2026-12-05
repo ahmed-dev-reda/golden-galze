@@ -2,12 +2,9 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { formatPrice, productName } from "@/lib/format";
-import { ORDER_MODE_LABELS } from "@/lib/order-mode";
-import {
-  arabicWeekdayLabel,
-  type PreorderDateOption,
-} from "@/lib/preorder-dates";
+import { type PreorderDateOption } from "@/lib/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
 import {
@@ -25,7 +22,6 @@ export function CartPage({
   preorderDates: PreorderDateOption[];
 }) {
   const items = useCartStore((state) => state.items);
-  const preorderDate = useCartStore((state) => state.preorderDate);
   const mode = useCartStore((state) => state.mode);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -108,13 +104,14 @@ export function CartPage({
               className="grid grid-cols-[65px_minmax(0,1fr)] items-center gap-2.5 rounded-[10px] border border-line bg-white p-3 sm:grid-cols-[86px_minmax(0,1fr)_auto] sm:gap-4"
               key={item.id}
             >
-              <div className="size-[65px] overflow-hidden rounded-md bg-[#f9f4f0] sm:h-[76px] sm:w-[86px]">
+              <div className="relative size-[65px] overflow-hidden rounded-md bg-[#f9f4f0] sm:h-[76px] sm:w-[86px]">
                 {item.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    className="h-full w-full object-cover"
+                  <Image
+                    className="object-cover"
                     src={item.image_url}
-                    alt={productName(item.name)}
+                    alt={`${productName(item.name)} — دونات من جولدن جليز دونات`}
+                    fill
+                    sizes="86px"
                   />
                 ) : (
                   <div

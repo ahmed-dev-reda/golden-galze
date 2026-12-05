@@ -6,21 +6,89 @@ import "./globals.css";
 import AppHeader from "@/components/layout/app-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CartHydration } from "@/components/cart/cart-hydration";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildOrganizationJsonLd } from "@/lib/structured-data";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 
 const ibm = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
   subsets: ["arabic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "جولدن جليز دونات | دونات طازة معمول بحب",
-  description: "اختار الدونات المفضلة عندك واستمتع بأحلى طعم في كل قطعة.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "دونات",
+    "دوناتس",
+    "دونات محشي",
+    "ميني دونات",
+    "طلب دونات أونلاين",
+    "توصيل دونات",
+    "جولدن جليز دونات",
+    "العصافرة",
+    "سيدي بشر",
+  ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "food",
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "any" }],
+    apple: [{ url: "/logo.png", sizes: "900x729", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "default",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" className={`${ibm.className} h-full antialiased`}>
       <body className="flex min-h-screen flex-col bg-page text-ink antialiased">
+        <JsonLd data={buildOrganizationJsonLd()} />
         <CartHydration />
         <AppHeader />
         <div className="flex-1">{children}</div>

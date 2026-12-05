@@ -29,7 +29,13 @@ export default function AppHeader() {
           href="/"
           aria-label="جولدن جليز دونات - الرئيسية"
         >
-          <Image src={logo} alt="G" width={50} height={50} />
+          <Image
+            src={logo}
+            alt="شعار جولدن جليز دونات"
+            width={50}
+            height={50}
+            loading="eager"
+          />
         </Link>
 
         {/* Desktop Navigation */}

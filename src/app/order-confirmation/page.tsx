@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OrderConfirmation } from "@/components/orders/order-confirmation";
 import { parseStorefrontSettings } from "@/lib/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
 import { connection } from "next/server";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "تأكيد الطلب | جولدن جليز دونات",
+  description: "تفاصيل تأكيد طلبك من جولدن جليز دونات.",
+  noIndex: true,
+});
 
 type OrderConfirmationPageProps = {
   searchParams: Promise<{

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Image from "next/image";
 import { formatPrice, productName } from "@/lib/format";
 import type { Donut } from "@/lib/types";
 import { useState } from "react";
@@ -80,14 +81,21 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
     >
       <div className="relative aspect-[1.15] overflow-hidden bg-[#f9f4f0]">
         {donut.imageUrl ? (
-          <motion.img
-            src={donut.imageUrl}
-            alt={productName(donut.name)}
-            loading="lazy"
-            className="h-full w-full object-cover"
+          <motion.div
+            className="relative h-full w-full"
             whileHover={{ scale: 1.02 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-          />
+          >
+            <Image
+              src={donut.imageUrl}
+              alt={`${productName(donut.name)} — ${donut.category} من جولدن جليز دونات`}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover"
+              loading={index < 4 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "auto"}
+            />
+          </motion.div>
         ) : (
           <div
             className="grid h-full place-items-center text-5xl text-[#dea6a5]"

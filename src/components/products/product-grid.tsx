@@ -3,7 +3,10 @@ import { DONUT_CATEGORY_EMPTY_MESSAGES } from "@/lib/constants";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { ProductCard } from "./product-card";
-import { Heart, HeartIcon } from "lucide-react";
+import { HeartIcon } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildItemListJsonLd } from "@/lib/structured-data";
+import { SITE_URL } from "@/lib/site";
 
 type DonutRow = {
   id: string;
@@ -37,7 +40,15 @@ function mapDonuts(data: DonutRow[]): Donut[] {
   });
 }
 
-export async function ProductGrid({ category }: { category?: string }) {
+export async function ProductGrid({
+  category,
+  listUrl = SITE_URL,
+  listName = "الدونات بتاعتنا",
+}: {
+  category?: string;
+  listUrl?: string;
+  listName?: string;
+}) {
   await connection();
   const supabase = await createClient();
   let query = supabase
@@ -75,10 +86,19 @@ export async function ProductGrid({ category }: { category?: string }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-5">
-      {donuts.map((donut, index) => (
-        <ProductCard key={donut.id} donut={donut} index={index} />
-      ))}
-    </div>
+    <>
+      <JsonLd
+        data={buildItemListJsonLd({
+          url: listUrl,
+          name: listName,
+          donuts,
+        })}
+      />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-5">
+        {donuts.map((donut, index) => (
+          <ProductCard key={donut.id} donut={donut} index={index} />
+        ))}
+      </div>
+    </>
   );
 }

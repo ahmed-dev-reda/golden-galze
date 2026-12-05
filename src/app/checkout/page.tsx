@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CheckoutPageSkeleton } from "@/components/checkout/checkout-page-skeleton";
@@ -6,6 +7,13 @@ import { parseStorefrontSettings } from "@/lib/storefront-settings";
 import { connection } from "next/server";
 import { cairoBusinessDate } from "@/lib/order-mode";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "إتمام الطلب | جولدن جليز دونات",
+  description: "أكمل بيانات التوصيل والدفع لإتمام طلبك من جولدن جليز دونات.",
+  noIndex: true,
+});
 
 export default function CheckoutPage() {
   return (

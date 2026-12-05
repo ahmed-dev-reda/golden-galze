@@ -56,7 +56,13 @@ export async function SiteFooter() {
             className="inline-flex items-center gap-2.5 whitespace-nowrap text-[15px] font-bold sm:text-[17px]"
             href="/"
           >
-            <Image src={logo} alt="G" width={40} height={40} />
+            <Image
+              src={logo}
+              alt="شعار جولدن جليز دونات"
+              width={40}
+              height={40}
+              loading="eager"
+            />
             <span>
               جولدن جليز <b className="text-brand">دونات</b>
             </span>
