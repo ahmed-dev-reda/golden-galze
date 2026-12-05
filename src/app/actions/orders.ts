@@ -296,11 +296,19 @@ export async function createOrder(
   const city = field(formData, "city");
   const rawAddress = field(formData, "address");
   const street = cleanAddressPart(field(formData, "street"));
-  const building = cleanAddressPart(field(formData, "building"));
+  const streetLabel = cleanAddressPart(field(formData, "streetLabel"));
+  const buildingName = cleanAddressPart(field(formData, "buildingName"));
+  const apartment = cleanAddressPart(field(formData, "apartment"));
+  const floor = cleanAddressPart(field(formData, "floor"));
   const landmark = cleanAddressPart(field(formData, "landmark"));
+  // Older checkout bundles send one `building` field. Accept it as the
+  // building name so an open tab from before the upgrade can still check out.
+  const legacyBuilding = cleanAddressPart(field(formData, "building"));
+  const resolvedBuildingName = buildingName || legacyBuilding;
   // The checkout sends separated fields; older clients may still send one
   // address. Build the organized text server-side when parts are present.
-  const hasStructuredAddress = street !== "" || building !== "";
+  const hasStructuredAddress =
+    street !== "" || resolvedBuildingName !== "" || apartment !== "";
   // The RPC stores `المنطقة: {p_city}` itself, then appends p_address under
   // "العنوان". So p_address must contain the details only, otherwise the area
   // is duplicated in the saved customer address.
@@ -308,7 +316,10 @@ export async function createOrder(
     ? formatDeliveryAddress({
         area: "",
         street,
-        building,
+        streetLabel,
+        buildingName: resolvedBuildingName,
+        apartment,
+        floor,
         landmark,
       })
     : (rawAddress ?? "");
@@ -352,8 +363,12 @@ export async function createOrder(
     !hasStructuredAddress ||
     (street.length >= 2 &&
       street.length <= ADDRESS_LIMITS.street &&
-      building.length >= 1 &&
-      building.length <= ADDRESS_LIMITS.building &&
+      resolvedBuildingName.length >= 1 &&
+      resolvedBuildingName.length <= ADDRESS_LIMITS.buildingName &&
+      apartment.length <= ADDRESS_LIMITS.apartment &&
+      (apartment.length >= 1 || legacyBuilding !== "") &&
+      floor.length <= ADDRESS_LIMITS.floor &&
+      streetLabel.length <= ADDRESS_LIMITS.streetLabel &&
       landmark.length <= ADDRESS_LIMITS.landmark);
   const addressIsValid = hasStructuredAddress
     ? structuredAddressIsValid &&

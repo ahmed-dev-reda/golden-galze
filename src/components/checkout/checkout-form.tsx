@@ -196,34 +196,59 @@ export function CheckoutForm({
           : "";
       };
       const street = readField("street");
-      const building = readField("building");
+      const streetLabel = readField("streetLabel");
+      const buildingName = readField("buildingName");
+      const apartment = readField("apartment");
+      const floor = readField("floor");
       const landmark = readField("landmark");
       const fullAddress = formatDeliveryAddress({
         area: city,
         street,
-        building,
+        streetLabel,
+        buildingName,
+        apartment,
+        floor,
         landmark,
       });
       const detailAddress = formatDeliveryAddress({
         area: "",
         street,
-        building,
+        streetLabel,
+        buildingName,
+        apartment,
+        floor,
         landmark,
       });
       if (!street) {
         setError("اكتب اسم الشارع قبل تأكيد الطلب.");
         return;
       }
-      if (!building) {
-        setError("اكتب رقم العمارة أو اسم المبنى قبل تأكيد الطلب.");
+      if (!buildingName) {
+        setError("اكتب اسم المبنى قبل تأكيد الطلب.");
+        return;
+      }
+      if (!apartment) {
+        setError("اكتب رقم الشقة قبل تأكيد الطلب.");
         return;
       }
       if (street.length < 2 || street.length > ADDRESS_LIMITS.street) {
         setError("اسم الشارع لازم يكون بين حرفين و120 حرفًا.");
         return;
       }
-      if (building.length > ADDRESS_LIMITS.building) {
-        setError("رقم العمارة أو اسم المبنى لازم يكون 40 حرفًا أو أقل.");
+      if (buildingName.length > ADDRESS_LIMITS.buildingName) {
+        setError("اسم المبنى لازم يكون 80 حرفًا أو أقل.");
+        return;
+      }
+      if (apartment.length > ADDRESS_LIMITS.apartment) {
+        setError("رقم الشقة لازم يكون 20 حرفًا أو أقل.");
+        return;
+      }
+      if (floor.length > ADDRESS_LIMITS.floor) {
+        setError("الدور لازم يكون 20 حرفًا أو أقل.");
+        return;
+      }
+      if (streetLabel.length > ADDRESS_LIMITS.streetLabel) {
+        setError("تسمية الشارع لازم تكون 80 حرفًا أو أقل.");
         return;
       }
       if (landmark.length > ADDRESS_LIMITS.landmark) {
@@ -239,7 +264,10 @@ export function CheckoutForm({
       // Send the separated fields and the detail text. The server rebuilds the
       // final address and the RPC prepends the area from p_city.
       formData.set("street", street);
-      formData.set("building", building);
+      formData.set("streetLabel", streetLabel);
+      formData.set("buildingName", buildingName);
+      formData.set("apartment", apartment);
+      formData.set("floor", floor);
       formData.set("landmark", landmark);
       formData.set("address", detailAddress);
       formData.set("orderMode", mode);
@@ -458,17 +486,44 @@ export function CheckoutForm({
               </select>
             </label>
             <label
-              className={`flex flex-col gap-1.5 ${labelClass}`}
-              htmlFor="building"
+              className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+              htmlFor="building-name"
             >
-              العمارة / رقم المبنى
+              اسم المبنى
               <input
                 className={fieldClass}
-                id="building"
-                name="building"
-                maxLength={ADDRESS_LIMITS.building}
-                placeholder="مثال: عمارة 12"
+                id="building-name"
+                name="buildingName"
+                maxLength={ADDRESS_LIMITS.buildingName}
+                placeholder="مثال: عمارة النور"
                 required
+              />
+            </label>
+            <label
+              className={`flex flex-col gap-1.5 ${labelClass}`}
+              htmlFor="apartment"
+            >
+              رقم الشقة
+              <input
+                className={fieldClass}
+                id="apartment"
+                name="apartment"
+                maxLength={ADDRESS_LIMITS.apartment}
+                placeholder="مثال: 12"
+                required
+              />
+            </label>
+            <label
+              className={`flex flex-col gap-1.5 ${labelClass}`}
+              htmlFor="floor"
+            >
+              الدور (اختياري)
+              <input
+                className={fieldClass}
+                id="floor"
+                name="floor"
+                maxLength={ADDRESS_LIMITS.floor}
+                placeholder="مثال: الثالث"
               />
             </label>
             <label
@@ -497,6 +552,19 @@ export function CheckoutForm({
                 name="landmark"
                 maxLength={ADDRESS_LIMITS.landmark}
                 placeholder="مثال: بجوار صيدلية العزبي"
+              />
+            </label>
+            <label
+              className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+              htmlFor="street-label"
+            >
+              تسمية الشارع (اختياري)
+              <input
+                className={fieldClass}
+                id="street-label"
+                name="streetLabel"
+                maxLength={ADDRESS_LIMITS.streetLabel}
+                placeholder="مثال: شارع السوق"
               />
             </label>
 
