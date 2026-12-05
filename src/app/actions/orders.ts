@@ -8,12 +8,24 @@ import {
   formatDeliveryAddress,
 } from "@/lib/address";
 import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
-import { sendTelegramOrderNotification } from "@/lib/telegram";
+import {
+  sendTelegramOrderNotification,
+  type TelegramPaymentProof,
+} from "@/lib/telegram";
 import { createClient } from "@/utils/supabase/server";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const phonePattern = /^[+]?[0-9]{8,15}$/;
+
+// Server-side limits for the InstaPay payment proof. The browser applies the
+// same rules, but the server must never trust them.
+const MAX_PAYMENT_PROOF_BYTES = 5 * 1024 * 1024;
+const PAYMENT_PROOF_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
 
 export type CreateOrderResult =
   | {
@@ -71,6 +83,34 @@ type OrderItemInput = {
 function field(formData: FormData, name: string): string | null {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : null;
+}
+
+/** Structural check so the action works in every server runtime. */
+function isUploadedFile(value: FormDataEntryValue | null): value is File {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "size" in value &&
+    "type" in value &&
+    "arrayBuffer" in value
+  );
+}
+
+/** Keeps a safe extension so Telegram can detect the image correctly. */
+function paymentProofFileName(name: string, mimeType: string): string {
+  const extension =
+    mimeType === "image/png"
+      ? "png"
+      : mimeType === "image/webp"
+        ? "webp"
+        : "jpg";
+  const base =
+    name
+      .replace(/\.[^.]*$/, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "payment-proof";
+  return `${base}.${extension}`;
 }
 
 function normalizePhone(value: string): string {
@@ -398,6 +438,46 @@ export async function createOrder(
     };
   }
 
+  // InstaPay requires a payment proof. It is validated here and read into memory
+  // before the RPC so it can be forwarded to Telegram after the order succeeds.
+  // Cash orders never upload or send an image.
+  let paymentProof: TelegramPaymentProof | undefined;
+  if (paymentMethod === "instapay") {
+    const proofFile = formData.get("paymentProof");
+    if (!isUploadedFile(proofFile) || proofFile.size === 0) {
+      return {
+        ok: false,
+        message: "ارفع صورة إثبات التحويل عشان نقدر نأكد طلب InstaPay.",
+      };
+    }
+    if (!PAYMENT_PROOF_TYPES.has(proofFile.type)) {
+      return {
+        ok: false,
+        message: "صورة إثبات التحويل لازم تكون JPG أو PNG أو WEBP.",
+      };
+    }
+    if (proofFile.size > MAX_PAYMENT_PROOF_BYTES) {
+      return {
+        ok: false,
+        message: "حجم صورة إثبات التحويل لازم يكون 5 ميجابايت أو أقل.",
+      };
+    }
+    let proofData: ArrayBuffer;
+    try {
+      proofData = await proofFile.arrayBuffer();
+    } catch {
+      return {
+        ok: false,
+        message: "تعذر قراءة صورة إثبات التحويل. حاول رفعها مرة أخرى.",
+      };
+    }
+    paymentProof = {
+      data: proofData,
+      mimeType: proofFile.type,
+      fileName: paymentProofFileName(proofFile.name, proofFile.type),
+    };
+  }
+
   const supabase = await createClient();
 
   // Early, friendly validation for same-day orders. The RPC must still lock
@@ -501,27 +581,29 @@ export async function createOrder(
   // failing Telegram call never delays checkout, never changes the result, and
   // never causes the order RPC to run again.
   after(async () => {
-    await sendTelegramOrderNotification({
-      orderNumber: orderId,
-      customerName: name,
-      phone: normalizedPhone,
-      alternatePhone: normalizedAlternatePhone,
-      city,
-      address,
-      items: items.map((item) => ({
-        name: item.name ?? `#${item.id.slice(0, 8)}`,
-        quantity: item.quantity,
-      })),
-      subtotal,
-      deliveryFee,
-      total,
-      paymentMethod,
-      deliveryDate,
-      locationUrl: customerLocationUrl,
-    });
+    await sendTelegramOrderNotification(
+      {
+        orderNumber: orderId,
+        customerName: name,
+        phone: normalizedPhone,
+        alternatePhone: normalizedAlternatePhone,
+        city,
+        address,
+        items: items.map((item) => ({
+          name: item.name ?? `#${item.id.slice(0, 8)}`,
+          quantity: item.quantity,
+        })),
+        subtotal,
+        deliveryFee,
+        total,
+        paymentMethod,
+        deliveryDate,
+        locationUrl: customerLocationUrl,
+      },
+      paymentProof,
+    );
   });
 
-  // No payment images are uploaded or linked anymore.
   return {
     ok: true,
     orderId,
@@ -530,7 +612,7 @@ export async function createOrder(
     deliveryFee,
     total,
     paymentMethod,
-    proofUploaded: false,
+    proofUploaded: Boolean(paymentProof),
   };
 }
 

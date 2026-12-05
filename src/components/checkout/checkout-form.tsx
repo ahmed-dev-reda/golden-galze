@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import { createOrder } from "@/app/actions/orders";
 import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/address";
 import { formatPrice, productName } from "@/lib/format";
@@ -25,6 +32,16 @@ const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
 const labelClass = "text-[13px] font-semibold text-[#493a34]";
 const confirmationStorageKey = "golden-glaze-last-order";
+
+// Keep these in sync with the server-side checks in `actions/orders.ts`.
+const ACCEPTED_PAYMENT_PROOF_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+const PAYMENT_PROOF_ACCEPT =
+  "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
+const MAX_PAYMENT_PROOF_BYTES = 5 * 1024 * 1024;
 
 /**
  * InstaPay doesn't offer a public link that pre-fills a mobile number, so the
@@ -96,6 +113,21 @@ export function CheckoutForm({
   const [locationError, setLocationError] = useState("");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [instapayCopied, setInstapayCopied] = useState(false);
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  const [paymentProofPreview, setPaymentProofPreview] = useState("");
+  const [paymentProofError, setPaymentProofError] = useState("");
+  const paymentProofInputRef = useRef<HTMLInputElement>(null);
+  const paymentProofPreviewUrlRef = useRef("");
+  // A ref protects against a double submit before React re-renders the button.
+  const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (paymentProofPreviewUrlRef.current) {
+        URL.revokeObjectURL(paymentProofPreviewUrlRef.current);
+      }
+    };
+  }, []);
 
   const selectedDeliveryOption =
     preorderDates.find((option) => option.value === preorderDate) ??
@@ -203,8 +235,63 @@ export function CheckoutForm({
     setIsMapOpen(false);
   }
 
+  function selectPaymentMethod(method: "cash" | "instapay") {
+    setPaymentMethod(method);
+    // Cash orders never upload or send an image.
+    if (method === "cash") {
+      setPaymentProofFile(null);
+      setPaymentProofError("");
+    }
+  }
+
+  function setPaymentProofFile(file: File | null) {
+    if (paymentProofPreviewUrlRef.current) {
+      URL.revokeObjectURL(paymentProofPreviewUrlRef.current);
+      paymentProofPreviewUrlRef.current = "";
+    }
+    if (file) {
+      paymentProofPreviewUrlRef.current = URL.createObjectURL(file);
+    }
+    setPaymentProof(file);
+    setPaymentProofPreview(paymentProofPreviewUrlRef.current);
+  }
+
+  function clearPaymentProof() {
+    setPaymentProofFile(null);
+    setPaymentProofError("");
+    if (paymentProofInputRef.current) {
+      paymentProofInputRef.current.value = "";
+    }
+  }
+
+  function handlePaymentProofChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0] ?? null;
+    setPaymentProofError("");
+
+    if (!file) {
+      setPaymentProofFile(null);
+      return;
+    }
+    if (!ACCEPTED_PAYMENT_PROOF_TYPES.includes(file.type)) {
+      setPaymentProofFile(null);
+      setPaymentProofError("صورة إثبات التحويل لازم تكون JPG أو PNG أو WEBP.");
+      event.currentTarget.value = "";
+      return;
+    }
+    if (file.size > MAX_PAYMENT_PROOF_BYTES) {
+      setPaymentProofFile(null);
+      setPaymentProofError(
+        "حجم صورة إثبات التحويل لازم يكون 5 ميجابايت أو أقل.",
+      );
+      event.currentTarget.value = "";
+      return;
+    }
+    setPaymentProofFile(file);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitLockRef.current) return;
     setError("");
 
     if (!hasHydrated || items.length === 0) {
@@ -221,7 +308,24 @@ export function CheckoutForm({
       setError("حدد موقع التوصيل على الخريطة قبل تأكيد الطلب.");
       return;
     }
+    if (paymentMethod === "instapay") {
+      if (!paymentProof) {
+        setError("ارفع صورة إثبات التحويل عشان نقدر نأكد طلب InstaPay.");
+        return;
+      }
+      if (!ACCEPTED_PAYMENT_PROOF_TYPES.includes(paymentProof.type)) {
+        setError("صورة إثبات التحويل لازم تكون JPG أو PNG أو WEBP.");
+        return;
+      }
+      if (paymentProof.size > MAX_PAYMENT_PROOF_BYTES) {
+        setError("حجم صورة إثبات التحويل لازم يكون 5 ميجابايت أو أقل.");
+        return;
+      }
+    }
+
+    submitLockRef.current = true;
     setIsSubmitting(true);
+    let orderSucceeded = false;
     try {
       const formData = new FormData(event.currentTarget);
       const readField = (name: string) => {
@@ -332,7 +436,10 @@ export function CheckoutForm({
         deliveryFee: completedOrder.deliveryFee,
         total: completedOrder.total,
         paymentMethod: completedOrder.paymentMethod,
-        receiptUploaded: false,
+        receiptUploaded:
+          "proofUploaded" in completedOrder
+            ? completedOrder.proofUploaded
+            : false,
         orderMode: mode,
         items: items.map((item) => ({
           name: item.name,
@@ -369,6 +476,7 @@ export function CheckoutForm({
       }
 
       clearCart();
+      orderSucceeded = true;
       router.push(
         `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&orderNumber=${encodeURIComponent(completedOrder.orderNumber)}`,
       );
@@ -376,7 +484,12 @@ export function CheckoutForm({
       console.error("Checkout submission failed.", submitError);
       setError("تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.");
     } finally {
-      setIsSubmitting(false);
+      // Keep the guard active after a successful order so a fast second click
+      // cannot create a duplicate while the confirmation page loads.
+      if (!orderSucceeded) {
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   }
 
@@ -695,7 +808,7 @@ export function CheckoutForm({
                       name="paymentMethod"
                       value="cash"
                       checked={paymentMethod === "cash"}
-                      onChange={() => setPaymentMethod("cash")}
+                      onChange={() => selectPaymentMethod("cash")}
                     />
                     <span>الدفع عند الاستلام</span>
                   </label>
@@ -708,7 +821,7 @@ export function CheckoutForm({
                       name="paymentMethod"
                       value="instapay"
                       checked={paymentMethod === "instapay"}
-                      onChange={() => setPaymentMethod("instapay")}
+                      onChange={() => selectPaymentMethod("instapay")}
                     />
                     <span>InstaPay</span>
                   </label>
@@ -745,6 +858,71 @@ export function CheckoutForm({
                         : "اضغط على الرقم لفتح إنستاباي، وهيتم نسخه تلقائيًا للصقه في التطبيق."}
                   </span>
                 </p>
+              </div>
+            )}
+
+            {settings.instapayEnabled && paymentMethod === "instapay" && (
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <label className={labelClass} htmlFor="payment-proof">
+                  صورة إثبات التحويل (مطلوبة)
+                </label>
+                <input
+                  ref={paymentProofInputRef}
+                  className="block w-full cursor-pointer rounded-md border border-field-line bg-white p-2 text-sm file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand"
+                  id="payment-proof"
+                  name="paymentProof"
+                  type="file"
+                  accept={PAYMENT_PROOF_ACCEPT}
+                  onChange={handlePaymentProofChange}
+                  aria-required="true"
+                  aria-invalid={Boolean(paymentProofError)}
+                  aria-describedby="payment-proof-hint"
+                />
+                <p
+                  className="m-0 text-[12px] leading-5 text-muted"
+                  id="payment-proof-hint"
+                >
+                  ارفع صورة إثبات التحويل (JPG أو PNG أو WEBP، بحد أقصى 5
+                  ميجابايت).
+                </p>
+
+                {paymentProof && paymentProofPreview && (
+                  <div className="flex flex-col gap-3 rounded-md border border-line bg-[#faf6f2] p-3 sm:flex-row sm:items-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className="h-24 w-24 rounded-md border border-line object-cover"
+                      src={paymentProofPreview}
+                      alt="معاينة صورة إثبات التحويل"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="m-0 truncate text-sm font-semibold"
+                        dir="auto"
+                      >
+                        {paymentProof.name}
+                      </p>
+                      <p className="m-0 text-[12px] text-muted">
+                        {(paymentProof.size / (1024 * 1024)).toFixed(2)} ميجابايت
+                      </p>
+                    </div>
+                    <button
+                      className="inline-flex min-h-10 items-center justify-center rounded-md border border-brand bg-white px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand-light"
+                      type="button"
+                      onClick={clearPaymentProof}
+                    >
+                      إزالة الصورة
+                    </button>
+                  </div>
+                )}
+
+                {paymentProofError && (
+                  <p
+                    className="m-0 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
+                    role="alert"
+                  >
+                    {paymentProofError}
+                  </p>
+                )}
               </div>
             )}
           </div>
