@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type MouseEvent } from "react";
 import { createOrder } from "@/app/actions/orders";
 import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/address";
 import { formatPrice, productName } from "@/lib/format";
@@ -18,12 +18,23 @@ type CheckoutFormProps = {
   settings: StorefrontSettings;
   todayDate: string;
   preorderDates: PreorderDateOption[];
+  instapayPaymentLink?: string;
 };
 
 const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
 const labelClass = "text-[13px] font-semibold text-[#493a34]";
 const confirmationStorageKey = "golden-glaze-last-order";
+
+/**
+ * InstaPay doesn't offer a public link that pre-fills a mobile number, so the
+ * account number opens the app instead. On Android we use the app's verified
+ * package (from ipn.eg/.well-known/assetlinks.json); other devices fall back
+ * to the official site URL.
+ */
+const INSTAPAY_WEB_URL = "https://ipn.eg/";
+const INSTAPAY_ANDROID_URL =
+  "intent://#Intent;package=com.egyptianbanks.instapay;S.browser_fallback_url=https%3A%2F%2Fipn.eg%2F;end";
 
 /** رسالة عربية واضحة لكل سبب فشل في تحديد الموقع. */
 function locationErrorMessage(code: number): string {
@@ -60,6 +71,7 @@ export function CheckoutForm({
   settings,
   todayDate,
   preorderDates,
+  instapayPaymentLink = "",
 }: CheckoutFormProps) {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
@@ -84,6 +96,7 @@ export function CheckoutForm({
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [instapayCopied, setInstapayCopied] = useState(false);
 
   const selectedDeliveryOption =
     preorderDates.find((option) => option.value === preorderDate) ??
@@ -112,6 +125,26 @@ export function CheckoutForm({
     hasHydrated &&
     items.length > 0 &&
     stockIsValid;
+
+  function handleInstapayClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (instapayPaymentLink) return;
+
+    const account = settings.instapayAccount.trim();
+    if (account && navigator.clipboard) {
+      navigator.clipboard
+        .writeText(account)
+        .then(() => {
+          setInstapayCopied(true);
+          window.setTimeout(() => setInstapayCopied(false), 3000);
+        })
+        .catch(() => {});
+    }
+
+    if (/Android/i.test(navigator.userAgent)) {
+      event.preventDefault();
+      window.location.href = INSTAPAY_ANDROID_URL;
+    }
+  }
 
   function handleLocate() {
     setLocationError("");
@@ -685,9 +718,30 @@ export function CheckoutForm({
               <div className="sm:col-span-2">
                 <p className="rounded-md bg-[#faf6f2] p-3 text-sm leading-6 text-[#493a34]">
                   حوّل على حساب InstaPay:{" "}
-                  <b dir="ltr" className="inline-block">
+                  <a
+                    href={instapayPaymentLink || INSTAPAY_WEB_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    onClick={
+                      instapayPaymentLink ? undefined : handleInstapayClick
+                    }
+                    className="inline-block font-semibold text-brand underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+                    aria-label={`فتح إنستاباي للتحويل على الرقم ${settings.instapayAccount}`}
+                  >
                     {settings.instapayAccount}
-                  </b>
+                  </a>
+                  <span
+                    className="mt-1 block text-[12px] text-muted"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {instapayPaymentLink
+                      ? "اضغط على الرقم لفتح إنستاباي وتحويل المبلغ على الحساب مباشرة."
+                      : instapayCopied
+                        ? "تم نسخ الرقم. الصقه في تطبيق إنستاباي."
+                        : "اضغط على الرقم لفتح إنستاباي، وهيتم نسخه تلقائيًا للصقه في التطبيق."}
+                  </span>
                 </p>
               </div>
             )}
