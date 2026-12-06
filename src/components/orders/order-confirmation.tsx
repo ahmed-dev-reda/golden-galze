@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice, productName } from "@/lib/format";
+import { formatPrice, productName } from "@/lib/settings/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type OrderSummaryItem = {

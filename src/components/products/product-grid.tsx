@@ -5,8 +5,8 @@ import { createClient } from "@/utils/supabase/server";
 import { ProductCard } from "./product-card";
 import { HeartIcon } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";
-import { buildItemListJsonLd } from "@/lib/structured-data";
-import { SITE_URL } from "@/lib/site";
+import { buildItemListJsonLd } from "@/lib/seo/structured-data";
+import { SITE_URL } from "@/lib/seo/site";
 
 type DonutRow = {
   id: string;

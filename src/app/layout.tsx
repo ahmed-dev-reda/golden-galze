@@ -7,14 +7,14 @@ import AppHeader from "@/components/layout/app-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CartHydration } from "@/components/cart/cart-hydration";
 import { JsonLd } from "@/components/seo/json-ld";
-import { buildOrganizationJsonLd } from "@/lib/structured-data";
+import { buildOrganizationJsonLd } from "@/lib/seo/structured-data";
 import {
   DEFAULT_OG_IMAGE,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TITLE,
   SITE_URL,
-} from "@/lib/site";
+} from "@/lib/seo/site";
 
 const ibm = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     images: [DEFAULT_OG_IMAGE.url],
   },
   icons: {
-    icon: [{ url: "/favicon.ico", sizes: "any" }],
+    icon: [{ url: "/logo.png", sizes: "any" }],
     apple: [{ url: "/logo.png", sizes: "900x729", type: "image/png" }],
   },
   appleWebApp: {

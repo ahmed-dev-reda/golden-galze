@@ -3,7 +3,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import logo from "@/app/logo.png";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { parseStorefrontSettings } from "@/lib/storefront-settings";
+import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
 import {
   FaFacebookF,
@@ -113,10 +113,6 @@ export async function SiteFooter() {
             <span>بيانات التواصل هتتوفر قريب.</span>
           )}
         </div>
-      </div>
-      <div className="flex min-h-12 flex-col justify-center gap-2 border-t border-line px-4 py-3 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-[max(1rem,calc((100%-72rem)/2))]">
-        <span>© جولدن جليز دونات. جميع الحقوق محفوظة.</span>
-        <span>معمول بحب، مخصوص ليك.</span>
       </div>
     </footer>
   );

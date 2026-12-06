@@ -1,4 +1,4 @@
-import { formatPrice, productName } from "@/lib/format";
+import { formatPrice, productName } from "@/lib/settings/format";
 
 export type WhatsAppOrderItem = {
   name: string;

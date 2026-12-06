@@ -1,13 +1,13 @@
 "use server";
 
 import { after } from "next/server";
-import { cairoBusinessDate } from "@/lib/order-mode";
+import { cairoBusinessDate } from "@/lib/order/order-mode";
 import {
   ADDRESS_LIMITS,
   cleanAddressPart,
   formatDeliveryAddress,
-} from "@/lib/address";
-import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
+} from "@/lib/settings/address";
+import { getPreorderDateOptions } from "@/lib/order/preorder-dates-server";
 import {
   sendTelegramOrderNotification,
   type TelegramPaymentProof,

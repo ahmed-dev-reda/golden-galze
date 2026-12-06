@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { formatPrice, productName } from "@/lib/format";
-import { type PreorderDateOption } from "@/lib/preorder-dates";
+import { formatPrice, productName } from "@/lib/settings/format";
+import { type PreorderDateOption } from "@/lib/order/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
 import {

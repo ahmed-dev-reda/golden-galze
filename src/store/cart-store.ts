@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { isOrderMode, type OrderMode } from "@/lib/order-mode";
+import { isOrderMode, type OrderMode } from "@/lib/order/order-mode";
 
 export const MAX_CART_QUANTITY = 50;
 

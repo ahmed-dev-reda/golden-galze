@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Copy, Loader2 } from "lucide-react";
 import { trackGuestOrder, type TrackOrderResult } from "@/app/actions/orders";
-import { formatPrice, productName } from "@/lib/format";
+import { formatPrice, productName } from "@/lib/settings/format";
 
 const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";

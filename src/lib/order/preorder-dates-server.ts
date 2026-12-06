@@ -6,7 +6,7 @@ import {
   ORDER_DAY_OFFSETS,
   type PreorderDateOption,
 } from "./preorder-dates";
-import { parseStorefrontSettings } from "./storefront-settings";
+import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 
 /**
  * Only weekdays enabled in the admin settings appear as booking options,

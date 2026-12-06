@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/address";
+import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/settings/address";
 
 export const PAYMENT_PROOF_ACCEPT =
   "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";

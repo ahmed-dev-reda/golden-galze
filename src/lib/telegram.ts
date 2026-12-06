@@ -1,4 +1,4 @@
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/settings/format";
 
 /**
  * Minimal Telegram Bot API client used for admin order notifications.

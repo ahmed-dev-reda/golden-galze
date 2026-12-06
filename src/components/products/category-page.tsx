@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { OrderModeSelector } from "@/components/welcome/buttons";
-import { cairoBusinessDate } from "@/lib/order-mode";
+import { cairoBusinessDate } from "@/lib/order/order-mode";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ProductGridSkeleton } from "./product-skeleton-grid";
 import { CategoryPageSkeleton } from "./category-page-skeleton";
 import { connection } from "next/server";
-import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
+import { getPreorderDateOptions } from "@/lib/order/preorder-dates-server";
 import { JsonLd } from "@/components/seo/json-ld";
-import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
-import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/seo/structured-data";
+import { SITE_URL } from "@/lib/seo/site";
 
 export async function CategoryPage({
   category,

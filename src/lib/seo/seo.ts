@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEFAULT_OG_IMAGE, SITE_NAME } from "./site";
+import { DEFAULT_OG_IMAGE, SITE_NAME } from "../seo/site";
 
 type PageMetadataInput = {
   title: string;

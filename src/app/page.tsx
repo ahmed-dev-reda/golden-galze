@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { HomePageSkeleton } from "@/components/welcome/home-page-skeleton";
-import { cairoBusinessDate } from "@/lib/order-mode";
+import { cairoBusinessDate } from "@/lib/order/order-mode";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ProductGridSkeleton } from "@/components/products/product-skeleton-grid";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
-import { getStorefrontContent } from "@/lib/storefront-content";
+import { getPreorderDateOptions } from "@/lib/order/preorder-dates-server";
+import { getStorefrontContent } from "@/lib/settings/storefront-content";
 import { JsonLd } from "@/components/seo/json-ld";
-import { buildWebsiteJsonLd } from "@/lib/structured-data";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildWebsiteJsonLd } from "@/lib/seo/structured-data";
+import { buildPageMetadata } from "@/lib/seo/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "جولدن جليز دونات | دونات محشي وميني دونات طازة",

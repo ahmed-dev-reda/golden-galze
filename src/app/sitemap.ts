@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/seo/site";
 
 /**
  * Only public, indexable routes. Cart, checkout, and order confirmation are

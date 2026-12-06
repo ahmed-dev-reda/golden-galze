@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Cookie, MoonStar } from "lucide-react";
-import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order-mode";
-import type { PreorderDateOption } from "@/lib/preorder-dates";
+import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order/order-mode";
+import type { PreorderDateOption } from "@/lib/order/preorder-dates";
 import { useCartStore } from "@/store/cart-store";
 
 type Props = {

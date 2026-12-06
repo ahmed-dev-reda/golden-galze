@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OrderConfirmation } from "@/components/orders/order-confirmation";
-import { parseStorefrontSettings } from "@/lib/storefront-settings";
+import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
 import { connection } from "next/server";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata } from "@/lib/seo/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "تأكيد الطلب | جولدن جليز دونات",

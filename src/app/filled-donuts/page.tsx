@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CategoryPage } from "@/components/products/category-page";
 import { DONUT_CATEGORIES } from "@/lib/constants";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata } from "@/lib/seo/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "دونات محشي طازة | جولدن جليز دونات",

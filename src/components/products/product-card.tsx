@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { formatPrice, productName } from "@/lib/format";
+import { formatPrice, productName } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { useState } from "react";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";

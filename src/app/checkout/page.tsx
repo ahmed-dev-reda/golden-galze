@@ -3,11 +3,11 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CheckoutPageSkeleton } from "@/components/checkout/checkout-page-skeleton";
 import { createClient } from "@/utils/supabase/server";
-import { parseStorefrontSettings } from "@/lib/storefront-settings";
+import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { connection } from "next/server";
-import { cairoBusinessDate } from "@/lib/order-mode";
-import { getPreorderDateOptions } from "@/lib/preorder-dates-server";
-import { buildPageMetadata } from "@/lib/seo";
+import { cairoBusinessDate } from "@/lib/order/order-mode";
+import { getPreorderDateOptions } from "@/lib/order/preorder-dates-server";
+import { buildPageMetadata } from "@/lib/seo/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "إتمام الطلب | جولدن جليز دونات",

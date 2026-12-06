@@ -1,4 +1,4 @@
-import { productName } from "./format";
+import { productName } from "@/lib/settings/format";
 import {
   SERVICE_AREAS,
   SITE_DESCRIPTION,
@@ -6,7 +6,7 @@ import {
   SITE_NAME_EN,
   SITE_URL,
 } from "./site";
-import type { Donut } from "./types";
+import type { Donut } from "@/lib/types";
 
 export function buildOrganizationJsonLd() {
   return {

@@ -1,4 +1,4 @@
-import { safeInstapayPaymentLink } from "@/lib/instapay";
+import { safeInstapayPaymentLink } from "@/lib/settings/instapay";
 
 export const WORKING_DAY_OPTIONS = [
   "السبت",

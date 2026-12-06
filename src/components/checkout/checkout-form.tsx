@@ -15,14 +15,14 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { createOrder } from "@/app/actions/orders";
-import { ADDRESS_LIMITS, cleanAddressPart, formatDeliveryAddress } from "@/lib/address";
-import { formatPrice, productName } from "@/lib/format";
+import { ADDRESS_LIMITS, cleanAddressPart, formatDeliveryAddress } from "@/lib/settings/address";
+import { formatPrice, productName } from "@/lib/settings/format";
 import {
   arabicWeekdayLabel,
   type PreorderDateOption,
-} from "@/lib/preorder-dates";
-import type { StorefrontSettings } from "@/lib/storefront-settings";
-import { safeInstapayPaymentLink } from "@/lib/instapay";
+} from "@/lib/order/preorder-dates";
+import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
+import { safeInstapayPaymentLink } from "@/lib/settings/instapay";
 import {
   createCheckoutSchema,
   getPaymentProofFileError,
