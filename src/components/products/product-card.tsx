@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
+import { useState } from "react";
+import { Check, Eye, Minus, Plus, ShoppingCart } from "lucide-react";
 import { formatPrice, productName } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
-import { useState } from "react";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
-import { Check, ShoppingCart } from "lucide-react";
+import { ProductDetailsModal } from "./product-details-modal";
 
 export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
   const addItem = useCartStore((state) => state.addItem);
@@ -20,6 +20,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
 
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const isToday = mode === "today";
   const todayLimit = Math.min(
@@ -32,6 +33,11 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
     cartItem?.quantity ?? selectedQuantity,
     Math.max(1, maxQuantity),
   );
+  const stockLabel = isToday
+    ? donut.todayStock === null
+      ? "لا توجد كمية متاحة اليوم"
+      : `الكمية المتاحة: ${todayLimit}`
+    : "حجز مفتوح — متاح بأي كمية";
 
   function decreaseQuantity() {
     if (cartItem) {
@@ -67,151 +73,141 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
     setTimeout(() => setIsAdded(false), 700);
   }
 
+  const actionButtonClass =
+    "flex size-10 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(52,37,31,0.22)] ring-1 ring-black/10 transition-colors duration-200 hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-ink";
+
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{
-        duration: 0.4,
-        ease: "easeOut",
-        delay: index * 0.15,
-      }}
-      className="min-w-0 overflow-hidden rounded-[11px] bg-white shadow"
-    >
-      <div className="relative aspect-[1.15] overflow-hidden bg-[#f9f4f0]">
-        {donut.imageUrl ? (
-          <motion.div
-            className="relative h-full w-full"
-            whileHover={{ scale: 1.02 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-          >
+    <>
+      <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/[0.03] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(52,37,31,0.07),0_20px_38px_-18px_rgba(52,37,31,0.45)]">
+        <div className="relative aspect-square w-full overflow-hidden rounded-t-[14px] bg-[#f9f4f0]">
+          {donut.imageUrl ? (
             <Image
               src={donut.imageUrl}
               alt={`${productName(donut.name)} — ${donut.category} من جولدن جليز دونات`}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover"
+              className="animate-[card-image-in_0.45s_ease-out] object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
               loading={index < 4 ? "eager" : "lazy"}
               fetchPriority={index === 0 ? "high" : "auto"}
             />
-          </motion.div>
-        ) : (
-          <div
-            className="grid h-full place-items-center text-5xl text-[#dea6a5]"
-            aria-hidden="true"
-          >
-            ✿
-          </div>
-        )}
-        {soldOut && (
-          <span className="absolute right-2 top-2 rounded-md bg-[#9b2939] px-2 py-1 text-[11px] font-bold text-white">
-            نفدت الكمية
-          </span>
-        )}
-      </div>
+          ) : (
+            <div
+              className="grid h-full place-items-center text-5xl text-[#dea6a5]"
+              aria-hidden="true"
+            >
+              ✿
+            </div>
+          )}
 
-      <div className="p-2.5 sm:p-3.5">
-        <div className="flex flex-col items-start justify-between gap-0.5 sm:flex-row sm:gap-2">
-          <h3 className="m-0 text-sm font-semibold sm:text-base">
+          {soldOut && (
+            <span className="absolute right-2 top-2 z-10 rounded-md bg-[#9b2939] px-2 py-1 text-[11px] font-bold text-white">
+              نفدت الكمية
+            </span>
+          )}
+
+          {/* Floating actions: always visible on mobile, revealed on hover/focus on desktop. */}
+          <div className="absolute bottom-3 right-3 flex items-center gap-2 transition-[opacity,transform] duration-300 ease-out pointer-fine:pointer-events-none pointer-fine:translate-y-1 pointer-fine:opacity-0 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => setDetailsOpen(true)}
+              className={actionButtonClass}
+              aria-label={`عرض تفاصيل ${productName(donut.name)}`}
+            >
+              <Eye className="size-[18px]" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!hasHydrated || soldOut}
+              className={actionButtonClass}
+              aria-label={
+                soldOut
+                  ? "نفدت الكمية"
+                  : isAdded
+                    ? "تمت الإضافة إلى السلة"
+                    : "أضف إلى السلة"
+              }
+            >
+              {isAdded ? (
+                <Check className="size-[18px]" aria-hidden="true" />
+              ) : (
+                <ShoppingCart className="size-[18px]" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col items-center px-3 pb-3.5 pt-3 text-center">
+          <span className="text-[11px] font-medium text-muted">
+            {donut.category}
+          </span>
+
+          <h3 className="m-0 mt-1 line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-[1.3] text-ink sm:text-[15px]">
             {productName(donut.name)}
           </h3>
 
-          <span className="shrink-0 text-[13px] font-bold text-brand sm:text-sm">
+          <span className="mt-1 text-sm font-bold text-brand">
             {formatPrice(donut.price)}
           </span>
-        </div>
 
-        <p
-          className={`mb-0 mt-1.5 text-[12px] font-semibold ${
-            soldOut ? "text-[#9b2939]" : "text-brand"
-          }`}
-          aria-live="polite"
-        >
-          {isToday
-            ? donut.todayStock === null
-              ? "لا توجد كمية متاحة اليوم"
-              : `الكمية المتاحة: ${todayLimit}`
-            : "حجز مفتوح — متاح بأي كمية"}
-        </p>
+          <p
+            className={`m-0 mt-1 text-[11px] font-semibold ${
+              soldOut ? "text-[#9b2939]" : "text-brand/80"
+            }`}
+            aria-live="polite"
+          >
+            {stockLabel}
+          </p>
 
-        <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
           <div
-            className="flex h-[35px] items-center max-[300px]:mx-auto gap-1.5 rounded-md border border-line px-1.5 sm:gap-3"
+            className="mt-2.5 flex w-full max-w-[136px] items-center justify-between rounded-full border border-line bg-white px-1"
             aria-label="اختار الكمية"
           >
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.8 }}
-              className="h-7 w-5 border-0 bg-transparent text-xl text-warm cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
               onClick={decreaseQuantity}
               disabled={quantity <= 1 || soldOut}
+              className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
               aria-label="قلل الكمية"
             >
-              −
-            </motion.button>
+              <Minus className="size-3.5" aria-hidden="true" />
+            </button>
 
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={quantity}
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 8 }}
-                transition={{ duration: 0.15 }}
-                className="min-w-3.5 text-center text-[13px]"
-              >
-                {quantity}
-              </motion.span>
-            </AnimatePresence>
+            <span
+              className="min-w-5 text-center text-[13px] font-semibold tabular-nums text-ink"
+              aria-live="polite"
+            >
+              {quantity}
+            </span>
 
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.8 }}
-              className="h-7 w-5 border-0 bg-transparent text-xl text-warm cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
               onClick={increaseQuantity}
               disabled={quantity >= maxQuantity || soldOut}
+              className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
               aria-label="زود الكمية"
             >
-              +
-            </motion.button>
-          </div>
-
-          <div className="grid place-items-center">
-            <AnimatePresence mode="wait" initial={false}>
-              {isAdded ? (
-                <motion.span
-                  key="added"
-                  initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="rounded p-1 text-brand"
-                  role="status"
-                >
-                  <Check size={19} />
-                </motion.span>
-              ) : (
-                <motion.button
-                  key="cart"
-                  type="button"
-                  disabled={!hasHydrated || soldOut}
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.85 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                  onClick={handleAddToCart}
-                  className="cursor-pointer rounded p-1 transition-colors hover:bg-brand/20 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={soldOut ? "نفدت الكمية" : "أضف إلى السلة"}
-                >
-                  <ShoppingCart size={19} />
-                </motion.button>
-              )}
-            </AnimatePresence>
+              <Plus className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
-      </div>
-    </motion.article>
+      </article>
+
+      <ProductDetailsModal
+        donut={donut}
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        quantity={quantity}
+        maxQuantity={maxQuantity}
+        soldOut={soldOut}
+        stockLabel={stockLabel}
+        isAdded={isAdded}
+        canAdd={hasHydrated && !soldOut}
+        onDecrease={decreaseQuantity}
+        onIncrease={increaseQuantity}
+        onAddToCart={handleAddToCart}
+      />
+    </>
   );
 }

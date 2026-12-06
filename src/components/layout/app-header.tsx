@@ -21,7 +21,7 @@ export default function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-page/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-brand">
       <div className="relative mx-auto flex min-h-16 w-[calc(100%-2rem)] max-w-6xl items-center justify-between gap-4 sm:min-h-[76px]">
         {/* Logo */}
         <Link
@@ -40,14 +40,14 @@ export default function AppHeader() {
 
         {/* Desktop Navigation */}
         <nav
-          className="hidden items-center gap-8 text-sm text-[#62524b] sm:flex"
+          className="hidden items-center gap-8 text-sm text-white/80 sm:flex"
           aria-label="القائمة الرئيسية"
         >
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="transition-colors hover:text-brand"
+              className="font-semibold transition-colors hover:text-brand-accent"
             >
               {link.label}
             </Link>
@@ -58,7 +58,7 @@ export default function AppHeader() {
         <div className="flex items-center">
           {/* Cart */}
           <Link
-            className="relative inline-flex size-10 items-center justify-center rounded-lg text-ink transition-colors hover:bg-brand/10 hover:text-brand"
+            className="relative inline-flex size-10 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/10 hover:text-white"
             href="/cart"
             aria-label="سلة التسوق"
           >
@@ -84,7 +84,7 @@ export default function AppHeader() {
           <motion.button
             type="button"
             whileTap={{ scale: 0.9 }}
-            className="flex size-10 items-center justify-center rounded-lg bg-transparent text-warm transition-colors hover:bg-brand/10 sm:hidden"
+            className="flex size-10 items-center justify-center rounded-lg bg-transparent text-white transition-colors hover:bg-white/10 sm:hidden"
             aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -113,7 +113,7 @@ export default function AppHeader() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="overflow-hidden border-t border-line bg-page sm:hidden"
+            className="overflow-hidden border-t border-white/10 bg-brand sm:hidden"
             aria-label="القائمة الرئيسية"
           >
             <div className="mx-auto flex w-[calc(100%-2rem)] max-w-6xl flex-col py-2">
@@ -127,7 +127,7 @@ export default function AppHeader() {
                   <Link
                     href={link.href}
                     onClick={() => setMenuOpen(false)}
-                    className="block border-b border-line/70 py-3 text-sm text-[#62524b] transition-colors last:border-0 hover:text-brand"
+                    className="block border-b border-white/10 py-3 text-white/85 font-semibold transition-colors last:border-0 hover:text-brand-accent"
                   >
                     {link.label}
                   </Link>

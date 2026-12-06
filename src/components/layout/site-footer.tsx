@@ -1,7 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
 import { connection } from "next/server";
-import logo from "@/app/logo.png";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
@@ -39,52 +37,34 @@ export async function SiteFooter() {
     : [];
 
   return (
-    <footer className="border-t border-line bg-white">
+    <footer className="border-t border-white/10 bg-brand">
       <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-2 gap-x-4 gap-y-6 py-7 sm:grid-cols-[2fr_1fr_1fr] sm:gap-9">
-        <div className="col-span-2 sm:col-span-1">
-          <Link
-            className="inline-flex items-center gap-2.5 whitespace-nowrap text-[15px] font-bold sm:text-[17px]"
-            href="/"
-          >
-            <Image
-              src={logo}
-              alt="شعار جولدن جليز دونات"
-              width={40}
-              height={40}
-              loading="eager"
-            />
-            <span>
-              جولدن جليز <b className="text-brand">دونات</b>
-            </span>
-          </Link>
-          <p className="mb-0 mt-3 max-w-sm text-[13px] leading-7 text-muted">
-            أهلاً بيك في عالم الدونات! اختار الدونات المفضلة عندك واستمتع بأحلى
-            طعم.
-          </p>
-        </div>
-        <div className="flex flex-col items-start gap-2 text-[13px] text-muted">
-          <h2 className="mb-1 mt-0 text-sm font-semibold text-ink">
+        <div className="flex flex-col items-start gap-2 text-[13px] text-white/75">
+          <h2 className="mb-1 mt-0 text-sm font-semibold text-white">
             روابط سريعة
           </h2>
-          <Link className="hover:text-brand" href="/">
+          <Link className="font-semibold hover:text-brand-accent" href="/">
             الرئيسية
           </Link>
-          <Link className="hover:text-brand" href="/filled-donuts">
+          <Link
+            className="font-semibold hover:text-brand-accent"
+            href="/filled-donuts"
+          >
             الدونات المحشية
           </Link>
-          <Link className="hover:text-brand" href="/mini-donuts">
+          <Link className="font-semibold hover:text-brand-accent" href="/mini-donuts">
             الميني دونات
           </Link>
         </div>
 
-        <div className="flex flex-col items-start gap-2 text-[13px] text-muted">
-          <h2 className="mb-1 mt-0 text-sm font-semibold text-ink">
+        <div className="flex flex-col items-start gap-2 text-[13px] text-white/75">
+          <h2 className="mb-1 mt-0 text-sm font-semibold text-white">
             تواصل معانا
           </h2>
 
           {whatsappUrl ? (
             <a
-              className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-brand-accent"
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -102,7 +82,7 @@ export async function SiteFooter() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={label}
-              className="inline-flex items-center gap-1.5 font-semibold text-brand transition-colors hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-brand-accent"
             >
               <Icon className="size-4" aria-hidden="true" />
               {label}

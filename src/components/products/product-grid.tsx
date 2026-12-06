@@ -42,10 +42,13 @@ function mapDonuts(data: DonutRow[]): Donut[] {
 
 export async function ProductGrid({
   category,
+  limit,
   listUrl = SITE_URL,
   listName = "الدونات بتاعتنا",
 }: {
   category?: string;
+  /** Maximum number of donuts to render (used by the home page teaser). */
+  limit?: number;
   listUrl?: string;
   listName?: string;
 }) {
@@ -58,6 +61,7 @@ export async function ProductGrid({
     .order("created_at", { ascending: false });
 
   if (category) query = query.eq("category", category);
+  if (limit && limit > 0) query = query.limit(limit);
 
   const { data, error } = await query;
   if (error) {

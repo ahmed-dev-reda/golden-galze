@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "motion/react";
-
 function SkeletonItem({ className = "" }: { className?: string }) {
   return (
     <div className={`animate-pulse rounded-md bg-[#eee5df] ${className}`} />
@@ -10,34 +8,29 @@ function SkeletonItem({ className = "" }: { className?: string }) {
 
 export function ProductCardSkeleton() {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="min-w-0 overflow-hidden rounded-[11px] bg-white shadow"
+    <article
+      className="flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/[0.03]"
       aria-hidden="true"
     >
       {/* Image */}
-      <SkeletonItem className="aspect-[1.15] w-full rounded-none" />
+      <SkeletonItem className="aspect-square w-full rounded-none" />
 
-      <div className="p-2.5 sm:p-3.5">
-        {/* Product name and price */}
-        <div className="flex items-start justify-between gap-3">
-          <SkeletonItem className="h-4 w-2/3" />
-          <SkeletonItem className="h-4 w-1/4" />
-        </div>
+      <div className="flex min-h-[176px] flex-1 flex-col items-center px-3 pb-3.5 pt-3">
+        {/* Category */}
+        <SkeletonItem className="h-2.5 w-16" />
 
-        {/* Quantity and cart */}
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="flex h-[35px] items-center gap-3 rounded-md border border-line px-1.5">
-            <SkeletonItem className="h-4 w-3" />
-            <SkeletonItem className="h-4 w-3" />
-            <SkeletonItem className="h-4 w-3" />
-          </div>
+        {/* Product name */}
+        <SkeletonItem className="mt-2 h-4 w-3/4" />
 
-          <SkeletonItem className="size-7 rounded-md" />
-        </div>
+        {/* Price */}
+        <SkeletonItem className="mt-2 h-4 w-1/3" />
+
+        {/* Stock */}
+        <SkeletonItem className="mt-2 h-2.5 w-2/5" />
+
+        {/* Quantity */}
+        <SkeletonItem className="mt-2.5 h-9 w-full max-w-[136px] rounded-full" />
       </div>
-    </motion.article>
+    </article>
   );
 }

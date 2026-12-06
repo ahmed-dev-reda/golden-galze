@@ -70,9 +70,6 @@ async function CategoryContent({
         </ol>
       </nav>
       <header className="mb-6">
-        <p className="m-0 text-[13px] font-semibold text-brand">
-          طازة مخصوص ليك
-        </p>
         <h1 className="mb-1 mt-1 text-[26px] font-bold sm:text-[29px]">
           {title}
         </h1>

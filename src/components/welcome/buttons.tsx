@@ -32,7 +32,7 @@ const options: Array<{
 
 export function OrderModeSelector({
   className = "",
- 
+
   preorderDates,
 }: Props) {
   const mode = useCartStore((state) => state.mode);
@@ -89,15 +89,13 @@ export function OrderModeSelector({
       </div>
     ) : null;
 
-
-
   return (
     <section
       className={`rounded-xl border border-line bg-white p-4 sm:p-5 ${className}`}
     >
       <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
       <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
-        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها. 
+        اختار دوناتس النهاردة أو احجز لليومين اللي بعدها.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">

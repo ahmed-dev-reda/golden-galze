@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CategoryPage } from "@/components/products/category-page";
 import { DONUT_CATEGORIES } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo/seo";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "دونات محشي طازة | جولدن جليز دونات",
@@ -12,11 +14,23 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function FilledDonutsPage() {
   return (
-    <CategoryPage
-      category={DONUT_CATEGORIES.filled}
-      title="الدونات المحشية"
-      description="دونات محشي طازة بنكهات مختلفة زي اللوتس والتوت والفستق والنوتيلا. اختار نكهتك المفضلة واطلبها أونلاين."
-      path="/filled-donuts"
-    />
+    <>
+      <CategoryPage
+        category={DONUT_CATEGORIES.filled}
+        title="الدونات المحشية"
+        description="دونات محشي طازة بنكهات مختلفة زي اللوتس والتوت والفستق والنوتيلا. اختار نكهتك المفضلة واطلبها أونلاين."
+        path="/filled-donuts"
+      />
+      <div className="my-6 flex justify-center flex-col items-center gap-2 sm:my-10">
+        <p>محتار تطلب ايه؟</p>
+        <Link
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 font-semibold text-white transition-colors hover:bg-brand-hover"
+          href="/mini-donuts"
+        >
+          شوف الميني دونات
+          <ArrowLeft className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </>
   );
 }

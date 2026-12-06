@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { HomePageSkeleton } from "@/components/welcome/home-page-skeleton";
 import { cairoBusinessDate } from "@/lib/order/order-mode";
@@ -67,8 +69,17 @@ async function HomeContent() {
           <p className="m-0 text-sm text-muted">كل قطعة بتتعمل طازة علشانك.</p>
         </div>
         <Suspense fallback={<ProductGridSkeleton />}>
-          <ProductGrid listName="الدونات بتاعتنا" />
+          <ProductGrid listName="الدونات بتاعتنا" limit={10} />
         </Suspense>
+        <div className="mt-6 flex justify-center">
+          <Link
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 font-semibold text-white transition-colors hover:bg-brand-hover"
+            href="/filled-donuts"
+          >
+            شوف كل الدوناتس
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
       </section>
     </main>
   );
