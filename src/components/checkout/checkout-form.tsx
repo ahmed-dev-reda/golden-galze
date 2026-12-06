@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type BaseSyntheticEvent,
   type ChangeEvent,
-  type FormEvent,
   type MouseEvent,
 } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { createOrder } from "@/app/actions/orders";
-import { ADDRESS_LIMITS, formatDeliveryAddress } from "@/lib/address";
+import { ADDRESS_LIMITS, cleanAddressPart, formatDeliveryAddress } from "@/lib/address";
 import { formatPrice, productName } from "@/lib/format";
 import {
   arabicWeekdayLabel,
@@ -19,8 +23,15 @@ import {
 } from "@/lib/preorder-dates";
 import type { StorefrontSettings } from "@/lib/storefront-settings";
 import { safeInstapayPaymentLink } from "@/lib/instapay";
+import {
+  createCheckoutSchema,
+  getPaymentProofFileError,
+  PAYMENT_PROOF_ACCEPT,
+  type CheckoutFormValues,
+} from "@/lib/validations/checkout";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
 import { LocationPicker } from "./location-picker";
+import { UploadCloud } from "lucide-react";
 
 type CheckoutFormProps = {
   settings: StorefrontSettings;
@@ -31,17 +42,8 @@ type CheckoutFormProps = {
 const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
 const labelClass = "text-[13px] font-semibold text-[#493a34]";
+const fieldErrorClass = "text-[12px] font-normal text-[#9b2939]";
 const confirmationStorageKey = "golden-glaze-last-order";
-
-// Keep these in sync with the server-side checks in `actions/orders.ts`.
-const ACCEPTED_PAYMENT_PROOF_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
-const PAYMENT_PROOF_ACCEPT =
-  "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
-const MAX_PAYMENT_PROOF_BYTES = 5 * 1024 * 1024;
 
 /**
  * InstaPay doesn't offer a public link that pre-fills a mobile number, so the
@@ -97,13 +99,8 @@ export function CheckoutForm({
   const preorderDate = useCartStore((state) => state.preorderDate);
   const setPreorderDate = useCartStore((state) => state.setPreorderDate);
   const clearCart = useCartStore((state) => state.clearCart);
-  const [city, setCity] = useState(settings.deliveryAreas[0] ?? "");
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "instapay">(
-    settings.cashOnDeliveryEnabled ? "cash" : "instapay",
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [locationUrl, setLocationUrl] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [locationCoords, setLocationCoords] = useState<{
     lat: number;
     lng: number;
@@ -113,13 +110,96 @@ export function CheckoutForm({
   const [locationError, setLocationError] = useState("");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [instapayCopied, setInstapayCopied] = useState(false);
-  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [paymentProofPreview, setPaymentProofPreview] = useState("");
-  const [paymentProofError, setPaymentProofError] = useState("");
   const paymentProofInputRef = useRef<HTMLInputElement>(null);
   const paymentProofPreviewUrlRef = useRef("");
   // A ref protects against a double submit before React re-renders the button.
   const submitLockRef = useRef(false);
+
+  const validationSchema = useMemo(
+    () =>
+      createCheckoutSchema({
+        instapayEnabled: settings.instapayEnabled,
+        cashOnDeliveryEnabled: settings.cashOnDeliveryEnabled,
+        deliveryAreas: settings.deliveryAreas,
+        allowedDeliveryDates: [
+          todayDate,
+          ...preorderDates.map((option) => option.value),
+        ],
+      }),
+    [
+      settings.instapayEnabled,
+      settings.cashOnDeliveryEnabled,
+      settings.deliveryAreas,
+      todayDate,
+      preorderDates,
+    ],
+  );
+
+  const {
+    control,
+    register,
+    handleSubmit: handleFormSubmit,
+    setValue,
+    setError: setFieldError,
+    clearErrors,
+    formState: { errors },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(validationSchema),
+    mode: "onBlur",
+    reValidateMode: "onChange",
+    defaultValues: {
+      name: "",
+      phone: "",
+      alternatePhone: "",
+      city: settings.deliveryAreas[0] ?? "",
+      street: "",
+      streetLabel: "",
+      buildingName: "",
+      apartment: "",
+      floor: "",
+      landmark: "",
+      notes: "",
+      paymentMethod: settings.cashOnDeliveryEnabled ? "cash" : "instapay",
+      customerLocationUrl: "",
+      deliveryDate:
+        mode === "preorder"
+          ? (preorderDates[0]?.value ?? todayDate)
+          : todayDate,
+      paymentProof: null,
+    },
+  });
+
+  const paymentMethod = useWatch({ control, name: "paymentMethod" });
+  const city = useWatch({ control, name: "city" });
+  const customerLocationUrl = useWatch({
+    control,
+    name: "customerLocationUrl",
+  });
+  const paymentProof = useWatch({ control, name: "paymentProof" });
+
+  const setPaymentProofPreviewFile = useCallback((file: File | null) => {
+    if (paymentProofPreviewUrlRef.current) {
+      URL.revokeObjectURL(paymentProofPreviewUrlRef.current);
+      paymentProofPreviewUrlRef.current = "";
+    }
+    if (file) {
+      paymentProofPreviewUrlRef.current = URL.createObjectURL(file);
+    }
+    setPaymentProofPreview(paymentProofPreviewUrlRef.current);
+  }, []);
+
+  const clearPaymentProof = useCallback(() => {
+    setValue("paymentProof", null, {
+      shouldValidate: false,
+      shouldDirty: false,
+    });
+    clearErrors("paymentProof");
+    setPaymentProofPreviewFile(null);
+    if (paymentProofInputRef.current) {
+      paymentProofInputRef.current.value = "";
+    }
+  }, [clearErrors, setPaymentProofPreviewFile, setValue]);
 
   useEffect(() => {
     return () => {
@@ -136,6 +216,21 @@ export function CheckoutForm({
     mode === "preorder"
       ? (selectedDeliveryOption?.value ?? todayDate)
       : todayDate;
+
+  useEffect(() => {
+    setValue("deliveryDate", selectedDeliveryDate, {
+      shouldValidate: false,
+      shouldDirty: false,
+    });
+  }, [selectedDeliveryDate, setValue]);
+
+  // Cash orders never upload or send an image, including after switching from
+  // InstaPay back to cash.
+  useEffect(() => {
+    if (paymentMethod === "cash") {
+      clearPaymentProof();
+    }
+  }, [paymentMethod, clearPaymentProof]);
 
   const stockIsValid =
     mode === "preorder" ||
@@ -183,6 +278,7 @@ export function CheckoutForm({
   function handleLocate() {
     setLocationError("");
     setLocationConfirmed(false);
+    clearErrors("customerLocationUrl");
 
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setLocationError(
@@ -203,7 +299,10 @@ export function CheckoutForm({
           setLocationError("تعذر قراءة إحداثيات موقعك. حاول مرة أخرى.");
           return;
         }
-        setLocationUrl(url);
+        setValue("customerLocationUrl", url, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
         setLocationCoords({
           lat: Number(position.coords.latitude.toFixed(6)),
           lng: Number(position.coords.longitude.toFixed(6)),
@@ -229,126 +328,75 @@ export function CheckoutForm({
       return;
     }
     setLocationError("");
-    setLocationUrl(url);
+    setValue("customerLocationUrl", url, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     setLocationCoords({ lat, lng });
     setLocationConfirmed(true);
     setIsMapOpen(false);
   }
 
-  function selectPaymentMethod(method: "cash" | "instapay") {
-    setPaymentMethod(method);
-    // Cash orders never upload or send an image.
-    if (method === "cash") {
-      setPaymentProofFile(null);
-      setPaymentProofError("");
-    }
-  }
-
-  function setPaymentProofFile(file: File | null) {
-    if (paymentProofPreviewUrlRef.current) {
-      URL.revokeObjectURL(paymentProofPreviewUrlRef.current);
-      paymentProofPreviewUrlRef.current = "";
-    }
-    if (file) {
-      paymentProofPreviewUrlRef.current = URL.createObjectURL(file);
-    }
-    setPaymentProof(file);
-    setPaymentProofPreview(paymentProofPreviewUrlRef.current);
-  }
-
-  function clearPaymentProof() {
-    setPaymentProofFile(null);
-    setPaymentProofError("");
-    if (paymentProofInputRef.current) {
-      paymentProofInputRef.current.value = "";
-    }
-  }
-
   function handlePaymentProofChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
-    setPaymentProofError("");
 
     if (!file) {
-      setPaymentProofFile(null);
+      clearPaymentProof();
       return;
     }
-    if (!ACCEPTED_PAYMENT_PROOF_TYPES.includes(file.type)) {
-      setPaymentProofFile(null);
-      setPaymentProofError("صورة إثبات التحويل لازم تكون JPG أو PNG أو WEBP.");
+
+    const fileError = getPaymentProofFileError(file);
+    if (fileError) {
+      setPaymentProofPreviewFile(null);
+      setValue("paymentProof", null, {
+        shouldValidate: false,
+        shouldDirty: false,
+      });
+      setFieldError("paymentProof", { type: "manual", message: fileError });
       event.currentTarget.value = "";
       return;
     }
-    if (file.size > MAX_PAYMENT_PROOF_BYTES) {
-      setPaymentProofFile(null);
-      setPaymentProofError(
-        "حجم صورة إثبات التحويل لازم يكون 5 ميجابايت أو أقل.",
-      );
-      event.currentTarget.value = "";
-      return;
-    }
-    setPaymentProofFile(file);
+
+    setPaymentProofPreviewFile(file);
+    setValue("paymentProof", file, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    clearErrors("paymentProof");
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function onSubmit(
+    values: CheckoutFormValues,
+    event?: BaseSyntheticEvent,
+  ) {
     if (submitLockRef.current) return;
-    setError("");
+    setSubmitError("");
 
     if (!hasHydrated || items.length === 0) {
-      setError("السلة فارغة. أضف منتجات قبل تأكيد الطلب.");
+      setSubmitError("السلة فارغة. أضف منتجات قبل تأكيد الطلب.");
       return;
     }
     if (!stockIsValid) {
-      setError(
+      setSubmitError(
         "الكمية المطلوبة أكبر من المتاح اليوم، أو لم يُحدد مخزون اليوم بعد. راجع السلة.",
       );
       return;
-    }
-    if (!locationUrl) {
-      setError("حدد موقع التوصيل على الخريطة قبل تأكيد الطلب.");
-      return;
-    }
-    if (paymentMethod === "instapay") {
-      if (!paymentProof) {
-        setError("ارفع صورة إثبات التحويل عشان نقدر نأكد طلب InstaPay.");
-        return;
-      }
-      if (!ACCEPTED_PAYMENT_PROOF_TYPES.includes(paymentProof.type)) {
-        setError("صورة إثبات التحويل لازم تكون JPG أو PNG أو WEBP.");
-        return;
-      }
-      if (paymentProof.size > MAX_PAYMENT_PROOF_BYTES) {
-        setError("حجم صورة إثبات التحويل لازم يكون 5 ميجابايت أو أقل.");
-        return;
-      }
     }
 
     submitLockRef.current = true;
     setIsSubmitting(true);
     let orderSucceeded = false;
     try {
-      const formData = new FormData(event.currentTarget);
-      const readField = (name: string) => {
-        const value = formData.get(name);
-        return typeof value === "string"
-          ? value.trim().replace(/\s+/g, " ")
-          : "";
-      };
-      const street = readField("street");
-      const streetLabel = readField("streetLabel");
-      const buildingName = readField("buildingName");
-      const apartment = readField("apartment");
-      const floor = readField("floor");
-      const landmark = readField("landmark");
-      const fullAddress = formatDeliveryAddress({
-        area: city,
-        street,
-        streetLabel,
-        buildingName,
-        apartment,
-        floor,
-        landmark,
-      });
+      const form = event?.currentTarget;
+      const formData =
+        form instanceof HTMLFormElement ? new FormData(form) : new FormData();
+      const street = cleanAddressPart(values.street);
+      const streetLabel = cleanAddressPart(values.streetLabel);
+      const buildingName = cleanAddressPart(values.buildingName);
+      const apartment = cleanAddressPart(values.apartment);
+      const floor = cleanAddressPart(values.floor);
+      const landmark = cleanAddressPart(values.landmark);
+      const cityValue = values.city.trim();
       const detailAddress = formatDeliveryAddress({
         area: "",
         street,
@@ -358,59 +406,25 @@ export function CheckoutForm({
         floor,
         landmark,
       });
-      if (!street) {
-        setError("اكتب اسم الشارع قبل تأكيد الطلب.");
-        return;
-      }
-      if (!buildingName) {
-        setError("اكتب اسم المبنى قبل تأكيد الطلب.");
-        return;
-      }
-      if (!apartment) {
-        setError("اكتب رقم الشقة قبل تأكيد الطلب.");
-        return;
-      }
-      if (street.length < 2 || street.length > ADDRESS_LIMITS.street) {
-        setError("اسم الشارع لازم يكون بين حرفين و120 حرفًا.");
-        return;
-      }
-      if (buildingName.length > ADDRESS_LIMITS.buildingName) {
-        setError("اسم المبنى لازم يكون 80 حرفًا أو أقل.");
-        return;
-      }
-      if (apartment.length > ADDRESS_LIMITS.apartment) {
-        setError("رقم الشقة لازم يكون 20 حرفًا أو أقل.");
-        return;
-      }
-      if (floor.length > ADDRESS_LIMITS.floor) {
-        setError("الدور لازم يكون 20 حرفًا أو أقل.");
-        return;
-      }
-      if (streetLabel.length > ADDRESS_LIMITS.streetLabel) {
-        setError("تسمية الشارع لازم تكون 80 حرفًا أو أقل.");
-        return;
-      }
-      if (landmark.length > ADDRESS_LIMITS.landmark) {
-        setError("العلامة المميزة لازم تكون 100 حرف أو أقل.");
-        return;
-      }
-      if (fullAddress.length > ADDRESS_LIMITS.combined) {
-        setError(
-          "العنوان الإجمالي تجاوز 500 حرف. قصّر الشارع أو العلامة المميزة حتى يُحفظ كاملًا.",
-        );
-        return;
-      }
+
       // Send the separated fields and the detail text. The server rebuilds the
       // final address and the RPC prepends the area from p_city.
+      formData.set("name", values.name.trim());
+      formData.set("phone", values.phone.trim());
+      formData.set("alternatePhone", values.alternatePhone?.trim() ?? "");
+      formData.set("city", cityValue);
       formData.set("street", street);
       formData.set("streetLabel", streetLabel);
       formData.set("buildingName", buildingName);
       formData.set("apartment", apartment);
       formData.set("floor", floor);
       formData.set("landmark", landmark);
+      formData.set("notes", values.notes?.trim() ?? "");
+      formData.set("paymentMethod", values.paymentMethod);
       formData.set("address", detailAddress);
       formData.set("orderMode", mode);
-      formData.set("deliveryDate", selectedDeliveryDate);
+      formData.set("deliveryDate", values.deliveryDate);
+      formData.set("customerLocationUrl", values.customerLocationUrl.trim());
       formData.set(
         "items",
         JSON.stringify(
@@ -422,10 +436,15 @@ export function CheckoutForm({
           })),
         ),
       );
+      if (values.paymentProof) {
+        formData.set("paymentProof", values.paymentProof);
+      } else {
+        formData.delete("paymentProof");
+      }
 
       const result = await createOrder(formData);
       if (!result.ok && !("orderCreated" in result)) {
-        setError(result.message);
+        setSubmitError(result.message);
         return;
       }
       const completedOrder = result;
@@ -445,25 +464,16 @@ export function CheckoutForm({
           name: item.name,
           quantity: item.quantity,
           unitPrice: item.price,
+          imageUrl: item.image_url,
         })),
-        notes:
-          typeof formData.get("notes") === "string"
-            ? String(formData.get("notes")).trim()
-            : "",
-        deliveryArea: city,
+        notes: values.notes?.trim() ?? "",
+        deliveryArea: cityValue,
         address: detailAddress,
-        customerLocationUrl: locationUrl,
-        fulfillmentDate: selectedDeliveryDate,
-        fulfillmentLabel: `${arabicWeekdayLabel(selectedDeliveryDate)} — ${selectedDeliveryDate}`,
-
-        customerName:
-          typeof formData.get("name") === "string"
-            ? String(formData.get("name")).trim()
-            : "",
-        customerPhone:
-          typeof formData.get("phone") === "string"
-            ? String(formData.get("phone")).trim()
-            : "",
+        customerLocationUrl: values.customerLocationUrl.trim(),
+        fulfillmentDate: values.deliveryDate,
+        fulfillmentLabel: `${arabicWeekdayLabel(values.deliveryDate)} — ${values.deliveryDate}`,
+        customerName: values.name.trim(),
+        customerPhone: values.phone.trim(),
       };
 
       try {
@@ -480,9 +490,11 @@ export function CheckoutForm({
       router.push(
         `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&orderNumber=${encodeURIComponent(completedOrder.orderNumber)}`,
       );
-    } catch (submitError) {
-      console.error("Checkout submission failed.", submitError);
-      setError("تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.");
+    } catch (error) {
+      console.error("Checkout submission failed.", error);
+      setSubmitError(
+        "تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.",
+      );
     } finally {
       // Keep the guard active after a successful order so a fast second click
       // cannot create a duplicate while the confirmation page loads.
@@ -528,15 +540,14 @@ export function CheckoutForm({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)]">
         <form
           className="rounded-[10px] border border-line bg-white p-4 sm:p-5"
-          onSubmit={handleSubmit}
+          onSubmit={(event) => {
+            void handleFormSubmit(onSubmit)(event);
+          }}
+          noValidate
         >
           <input type="hidden" name="orderMode" value={mode} />
-          <input
-            type="hidden"
-            name="deliveryDate"
-            value={selectedDeliveryDate}
-          />
-          <input type="hidden" name="customerLocationUrl" value={locationUrl} />
+          <input type="hidden" {...register("deliveryDate")} />
+          <input type="hidden" {...register("customerLocationUrl")} />
           {mode === "preorder" && preorderDates.length > 0 && (
             <div className="mb-4 rounded-md border border-line p-3">
               <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
@@ -550,7 +561,10 @@ export function CheckoutForm({
                     aria-pressed={
                       selectedDeliveryOption?.value === option.value
                     }
-                    onClick={() => setPreorderDate(option.value)}
+                    onClick={() => {
+                      setPreorderDate(option.value);
+                      clearErrors("deliveryDate");
+                    }}
                     className={`min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
                       selectedDeliveryOption?.value === option.value
                         ? "border-brand bg-brand text-white"
@@ -573,12 +587,17 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="name"
-                name="name"
                 autoComplete="name"
-                minLength={2}
                 maxLength={120}
-                required
+                {...register("name")}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? "name-error" : undefined}
               />
+              {errors.name && (
+                <span id="name-error" className={fieldErrorClass} role="alert">
+                  {errors.name.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
@@ -588,12 +607,18 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="phone"
-                name="phone"
                 type="tel"
                 autoComplete="tel"
                 inputMode="tel"
-                required
+                {...register("phone")}
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? "phone-error" : undefined}
               />
+              {errors.phone && (
+                <span id="phone-error" className={fieldErrorClass} role="alert">
+                  {errors.phone.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
@@ -603,35 +628,58 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="alternate-phone"
-                name="alternatePhone"
                 type="tel"
                 inputMode="tel"
+                {...register("alternatePhone")}
+                aria-invalid={Boolean(errors.alternatePhone)}
+                aria-describedby={
+                  errors.alternatePhone ? "alternate-phone-error" : undefined
+                }
               />
+              {errors.alternatePhone && (
+                <span
+                  id="alternate-phone-error"
+                  className={fieldErrorClass}
+                  role="alert"
+                >
+                  {errors.alternatePhone.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
               htmlFor="city"
             >
               المنطقة
-              <select
-                className={fieldClass}
-                id="city"
+              <Controller
+                control={control}
                 name="city"
-                value={city}
-                onChange={(event) => setCity(event.currentTarget.value)}
-                required
-                disabled={settings.deliveryAreas.length === 0}
-              >
-                {settings.deliveryAreas.length === 0 ? (
-                  <option value="">لا توجد مناطق متاحة</option>
-                ) : (
-                  settings.deliveryAreas.map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))
+                render={({ field }) => (
+                  <select
+                    {...field}
+                    className={fieldClass}
+                    id="city"
+                    disabled={settings.deliveryAreas.length === 0}
+                    aria-invalid={Boolean(errors.city)}
+                    aria-describedby={errors.city ? "city-error" : undefined}
+                  >
+                    {settings.deliveryAreas.length === 0 ? (
+                      <option value="">لا توجد مناطق متاحة</option>
+                    ) : (
+                      settings.deliveryAreas.map((area) => (
+                        <option key={area} value={area}>
+                          {area}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 )}
-              </select>
+              />
+              {errors.city && (
+                <span id="city-error" className={fieldErrorClass} role="alert">
+                  {errors.city.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
@@ -641,11 +689,23 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="building-name"
-                name="buildingName"
                 maxLength={ADDRESS_LIMITS.buildingName}
                 placeholder="مثال: عمارة النور"
-                required
+                {...register("buildingName")}
+                aria-invalid={Boolean(errors.buildingName)}
+                aria-describedby={
+                  errors.buildingName ? "building-name-error" : undefined
+                }
               />
+              {errors.buildingName && (
+                <span
+                  id="building-name-error"
+                  className={fieldErrorClass}
+                  role="alert"
+                >
+                  {errors.buildingName.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
@@ -655,11 +715,23 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="apartment"
-                name="apartment"
                 maxLength={ADDRESS_LIMITS.apartment}
                 placeholder="مثال: 12"
-                required
+                {...register("apartment")}
+                aria-invalid={Boolean(errors.apartment)}
+                aria-describedby={
+                  errors.apartment ? "apartment-error" : undefined
+                }
               />
+              {errors.apartment && (
+                <span
+                  id="apartment-error"
+                  className={fieldErrorClass}
+                  role="alert"
+                >
+                  {errors.apartment.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 ${labelClass}`}
@@ -669,10 +741,17 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="floor"
-                name="floor"
                 maxLength={ADDRESS_LIMITS.floor}
                 placeholder="مثال: الثالث"
+                {...register("floor")}
+                aria-invalid={Boolean(errors.floor)}
+                aria-describedby={errors.floor ? "floor-error" : undefined}
               />
+              {errors.floor && (
+                <span id="floor-error" className={fieldErrorClass} role="alert">
+                  {errors.floor.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
@@ -682,12 +761,17 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="street"
-                name="street"
-                minLength={2}
                 maxLength={ADDRESS_LIMITS.street}
                 placeholder="مثال: شارع أحمد عرابي"
-                required
+                {...register("street")}
+                aria-invalid={Boolean(errors.street)}
+                aria-describedby={errors.street ? "street-error" : undefined}
               />
+              {errors.street && (
+                <span id="street-error" className={fieldErrorClass} role="alert">
+                  {errors.street.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
@@ -697,10 +781,23 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="landmark"
-                name="landmark"
                 maxLength={ADDRESS_LIMITS.landmark}
                 placeholder="مثال: بجوار صيدلية العزبي"
+                {...register("landmark")}
+                aria-invalid={Boolean(errors.landmark)}
+                aria-describedby={
+                  errors.landmark ? "landmark-error" : undefined
+                }
               />
+              {errors.landmark && (
+                <span
+                  id="landmark-error"
+                  className={fieldErrorClass}
+                  role="alert"
+                >
+                  {errors.landmark.message}
+                </span>
+              )}
             </label>
             <label
               className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
@@ -710,10 +807,23 @@ export function CheckoutForm({
               <input
                 className={fieldClass}
                 id="street-label"
-                name="streetLabel"
                 maxLength={ADDRESS_LIMITS.streetLabel}
                 placeholder="مثال: شارع السوق"
+                {...register("streetLabel")}
+                aria-invalid={Boolean(errors.streetLabel)}
+                aria-describedby={
+                  errors.streetLabel ? "street-label-error" : undefined
+                }
               />
+              {errors.streetLabel && (
+                <span
+                  id="street-label-error"
+                  className={fieldErrorClass}
+                  role="alert"
+                >
+                  {errors.streetLabel.message}
+                </span>
+              )}
             </label>
 
             <label
@@ -724,9 +834,16 @@ export function CheckoutForm({
               <textarea
                 className={`${fieldClass} min-h-[86px]`}
                 id="notes"
-                name="notes"
                 maxLength={500}
+                {...register("notes")}
+                aria-invalid={Boolean(errors.notes)}
+                aria-describedby={errors.notes ? "notes-error" : undefined}
               />
+              {errors.notes && (
+                <span id="notes-error" className={fieldErrorClass} role="alert">
+                  {errors.notes.message}
+                </span>
+              )}
             </label>
 
             <div className="flex flex-col gap-2 sm:col-span-2">
@@ -741,7 +858,7 @@ export function CheckoutForm({
                 >
                   {isLocating
                     ? "جارٍ تحديد موقعك..."
-                    : locationUrl
+                    : customerLocationUrl
                       ? "إعادة تحديد الموقع 📍"
                       : "تحديد موقعي 📍"}
                 </button>
@@ -755,10 +872,10 @@ export function CheckoutForm({
                 >
                   تحديد على الخريطة 🗺️
                 </button>
-                {locationUrl && (
+                {customerLocationUrl && (
                   <a
                     className="text-sm font-semibold text-brand underline"
-                    href={locationUrl}
+                    href={customerLocationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -767,7 +884,7 @@ export function CheckoutForm({
                 )}
               </div>
 
-              {locationConfirmed && locationUrl && (
+              {locationConfirmed && customerLocationUrl && (
                 <p
                   className="m-0 rounded-md bg-[#eef8f0] p-3 text-sm text-[#1f6b3a]"
                   role="status"
@@ -783,7 +900,15 @@ export function CheckoutForm({
                   {locationError}
                 </p>
               )}
-              {!locationUrl && (
+              {errors.customerLocationUrl && (
+                <p
+                  className="m-0 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
+                  role="alert"
+                >
+                  {errors.customerLocationUrl.message}
+                </p>
+              )}
+              {!customerLocationUrl && !errors.customerLocationUrl && (
                 <p
                   className="m-0 rounded-md bg-[#fff6e8] p-3 text-sm text-[#72511f]"
                   role="status"
@@ -805,10 +930,8 @@ export function CheckoutForm({
                   <label className="flex min-h-11 items-center gap-2 rounded-md border border-line p-2.5">
                     <input
                       type="radio"
-                      name="paymentMethod"
                       value="cash"
-                      checked={paymentMethod === "cash"}
-                      onChange={() => selectPaymentMethod("cash")}
+                      {...register("paymentMethod")}
                     />
                     <span>الدفع عند الاستلام</span>
                   </label>
@@ -818,15 +941,18 @@ export function CheckoutForm({
                   <label className="flex min-h-11 items-center gap-2 rounded-md border border-line p-2.5">
                     <input
                       type="radio"
-                      name="paymentMethod"
                       value="instapay"
-                      checked={paymentMethod === "instapay"}
-                      onChange={() => selectPaymentMethod("instapay")}
+                      {...register("paymentMethod")}
                     />
                     <span>InstaPay</span>
                   </label>
                 )}
               </div>
+              {errors.paymentMethod && (
+                <p className={`m-0 mt-2 ${fieldErrorClass}`} role="alert">
+                  {errors.paymentMethod.message}
+                </p>
+              )}
             </fieldset>
 
             {settings.instapayEnabled && paymentMethod === "instapay" && (
@@ -855,7 +981,7 @@ export function CheckoutForm({
                       ? "اضغط على الرقم لفتح إنستاباي وتحويل المبلغ على الحساب مباشرة."
                       : instapayCopied
                         ? "تم نسخ الرقم. الصقه في تطبيق إنستاباي."
-                        : "اضغط على الرقم لفتح إنستاباي، وهيتم نسخه تلقائيًا للصقه في التطبيق."}
+                        : "او دوس على الرقم عشان تفتح انستاباي"}
                   </span>
                 </p>
               </div>
@@ -866,18 +992,25 @@ export function CheckoutForm({
                 <label className={labelClass} htmlFor="payment-proof">
                   صورة إثبات التحويل (مطلوبة)
                 </label>
+
+                {/* Hidden File Input */}
                 <input
                   ref={paymentProofInputRef}
-                  className="block w-full cursor-pointer rounded-md border border-field-line bg-white p-2 text-sm file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-light file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand"
+                  className="sr-only"
                   id="payment-proof"
                   name="paymentProof"
                   type="file"
                   accept={PAYMENT_PROOF_ACCEPT}
                   onChange={handlePaymentProofChange}
                   aria-required="true"
-                  aria-invalid={Boolean(paymentProofError)}
-                  aria-describedby="payment-proof-hint"
+                  aria-invalid={Boolean(errors.paymentProof)}
+                  aria-describedby={
+                    errors.paymentProof
+                      ? "payment-proof-error"
+                      : "payment-proof-hint"
+                  }
                 />
+
                 <p
                   className="m-0 text-[12px] leading-5 text-muted"
                   id="payment-proof-hint"
@@ -886,53 +1019,95 @@ export function CheckoutForm({
                   ميجابايت).
                 </p>
 
-                {paymentProof && paymentProofPreview && (
-                  <div className="flex flex-col gap-3 rounded-md border border-line bg-[#faf6f2] p-3 sm:flex-row sm:items-center">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      className="h-24 w-24 rounded-md border border-line object-cover"
-                      src={paymentProofPreview}
-                      alt="معاينة صورة إثبات التحويل"
-                    />
+                {/* Upload Frame */}
+                <button
+                  type="button"
+                  onClick={() => paymentProofInputRef.current?.click()}
+                  className={`group relative flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-[#faf6f2] transition-all hover:border-brand hover:bg-brand-light/30 ${
+                    errors.paymentProof
+                      ? "border-[#9b2939]"
+                      : "border-[#d8c5b8]"
+                  }`}
+                  aria-label={
+                    paymentProof
+                      ? "تغيير صورة إثبات التحويل"
+                      : "رفع صورة إثبات التحويل"
+                  }
+                >
+                  {paymentProof && paymentProofPreview ? (
+                    <>
+                      {/* Image Preview */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={paymentProofPreview}
+                        alt="معاينة صورة إثبات التحويل"
+                        className="max-h-[320px] w-full object-contain p-3"
+                      />
+
+                      {/* Change Image Overlay */}
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/40">
+                        <span className="rounded-lg bg-white/90 px-4 py-2 text-sm font-semibold text-brand opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+                          تغيير الصورة
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Upload Icon */}
+                      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-light text-brand">
+                        <UploadCloud />
+                      </div>
+
+                      <p className="mb-1 text-sm font-bold text-brand">
+                        اضغط لرفع صورة إثبات التحويل
+                      </p>
+                    </>
+                  )}
+                </button>
+
+                {/* File Information */}
+                {paymentProof && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white p-3">
                     <div className="min-w-0 flex-1">
-                      <p
-                        className="m-0 truncate text-sm font-semibold"
-                        dir="auto"
-                      >
+                      <p className="truncate text-sm font-semibold" dir="auto">
                         {paymentProof.name}
                       </p>
-                      <p className="m-0 text-[12px] text-muted">
-                        {(paymentProof.size / (1024 * 1024)).toFixed(2)} ميجابايت
+                      <p className="text-xs text-muted">
+                        {(paymentProof.size / (1024 * 1024)).toFixed(2)}{" "}
+                        ميجابايت
                       </p>
                     </div>
+
                     <button
-                      className="inline-flex min-h-10 items-center justify-center rounded-md border border-brand bg-white px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand-light"
                       type="button"
                       onClick={clearPaymentProof}
+                      className="shrink-0 rounded-lg border border-[#e5c8c8] px-3 py-2 text-sm font-semibold text-[#9b2939] transition-colors hover:bg-[#fff1f1]"
                     >
                       إزالة الصورة
                     </button>
                   </div>
                 )}
 
-                {paymentProofError && (
+                {/* Validation Error */}
+                {errors.paymentProof && (
                   <p
+                    id="payment-proof-error"
                     className="m-0 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
                     role="alert"
                   >
-                    {paymentProofError}
+                    {errors.paymentProof.message}
                   </p>
                 )}
               </div>
             )}
           </div>
 
-          {error && (
+          {submitError && (
             <p
               className="mt-4 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
               role="alert"
             >
-              {error}
+              {submitError}
             </p>
           )}
 

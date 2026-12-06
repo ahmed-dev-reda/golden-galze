@@ -1,4 +1,3 @@
-import { appendFile } from "node:fs/promises";
 import { formatPrice } from "@/lib/format";
 
 /**
@@ -13,17 +12,6 @@ const TELEGRAM_API_BASE = "https://api.telegram.org";
 const REQUEST_TIMEOUT_MS = 8000;
 // Telegram rejects photo captions longer than 1024 characters.
 const MAX_PHOTO_CAPTION_LENGTH = 1024;
-
-async function diag(message: string): Promise<void> {
-  try {
-    await appendFile(
-      "C:/Users/reda/AppData/Local/Temp/opencode/telegram-diag.log",
-      `${new Date().toISOString()} ${message}\n`,
-    );
-  } catch {
-    // Diagnostics must never affect the notification.
-  }
-}
 
 export type TelegramOrderItem = {
   name: string;
@@ -68,6 +56,11 @@ function escapeHtml(value: string): string {
 /** Collapses customer text to a single line so it cannot break the layout. */
 function inline(value: string): string {
   return value.replace(/\s+/g, " ").trim();
+}
+
+/** Prevents the bot token from leaking through logs or error messages. */
+function redactToken(value: string, token: string): string {
+  return value.replaceAll(token, "[redacted]");
 }
 
 function paymentLabel(method: string): string {
@@ -203,10 +196,6 @@ export async function sendTelegramOrderNotification(
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-  await diag(
-    `called token=${Boolean(token)} chat=${Boolean(chatId)} photo=${Boolean(paymentProof)}`,
-  );
-
   if (!token || !chatId) {
     console.error(
       "Telegram notification skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing.",
@@ -254,8 +243,6 @@ export async function sendTelegramOrderNotification(
       );
     }
 
-    await diag(`response status=${response.status} ok=${response.ok}`);
-
     if (!response.ok) {
       // The request URL contains the token, so only the status and a sanitized
       // description are logged.
@@ -263,9 +250,7 @@ export async function sendTelegramOrderNotification(
       try {
         const body = (await response.json()) as { description?: unknown };
         if (typeof body.description === "string") {
-          description = body.description
-            .slice(0, 200)
-            .replaceAll(token, "[redacted]");
+          description = redactToken(body.description.slice(0, 200), token);
         }
       } catch {
         // Ignore an unreadable error body.
@@ -276,15 +261,14 @@ export async function sendTelegramOrderNotification(
       });
     }
   } catch (error) {
-    await diag(
-      `error name=${error instanceof Error ? error.name : "unknown"} message=${(error instanceof Error ? error.message : "unknown").replaceAll(token, "[redacted]")}`,
-    );
     if (error instanceof Error && error.name === "AbortError") {
       console.error("Telegram notification timed out.");
     } else {
+      const message =
+        error instanceof Error ? error.message : "Unknown error";
       console.error(
         "Telegram notification request failed.",
-        error instanceof Error ? error.message : "Unknown error",
+        redactToken(message, token),
       );
     }
   } finally {

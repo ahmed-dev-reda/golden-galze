@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice } from "@/lib/format";
-import { buildOrderMessage } from "@/lib/order-message";
+import { formatPrice, productName } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type OrderSummaryItem = {
   name: string;
   quantity: number;
   unitPrice: number;
+  imageUrl?: string | null;
 };
 
 type OrderSummary = {
@@ -34,6 +35,31 @@ type OrderSummary = {
 
 const confirmationStorageKey = "golden-glaze-last-order";
 const serverSnapshot = "__server-render__";
+
+// Product images come from the public Supabase Storage bucket that is already
+// allowed in next.config.ts. Older saved summaries have no image, and a
+// tampered value must never reach next/image, which throws for hosts outside
+// the configured remote patterns.
+const productImageHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+  } catch {
+    return "";
+  }
+})();
+
+function safeProductImageUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value === "") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return null;
+    if (url.hostname !== productImageHost) return null;
+    if (!url.pathname.startsWith("/storage/v1/object/public/")) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -73,6 +99,7 @@ function parseSummaryItems(value: unknown): OrderSummaryItem[] | null {
       name: item.name,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      imageUrl: safeProductImageUrl(item.imageUrl),
     });
   }
   return items;
@@ -258,6 +285,52 @@ export function OrderConfirmation({
             </button>
           )}
         </div>
+
+        {summary.items && summary.items.length > 0 && (
+          <div className="mb-5 text-start">
+            <h2 className="mb-3 mt-0 text-base font-bold">
+              المنتجات اللي طلبتها
+            </h2>
+            <ul className="m-0 grid list-none gap-3 p-0">
+              {summary.items.map((item, index) => (
+                <li
+                  className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3"
+                  key={`${item.name}-${index}`}
+                >
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-[#f9f4f0]">
+                    {item.imageUrl ? (
+                      <Image
+                        src={item.imageUrl}
+                        alt={`${productName(item.name)} — دونات من جولدن جليز دونات`}
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="grid h-full place-items-center text-2xl text-brand-accent"
+                        aria-hidden="true"
+                      >
+                        ✿
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-sm font-semibold">
+                      {productName(item.name)}
+                    </p>
+                    <p className="m-0 mt-0.5 text-xs text-muted">
+                      {item.quantity} × {formatPrice(item.unitPrice)}
+                    </p>
+                  </div>
+                  <span className="text-sm font-bold">
+                    {formatPrice(item.unitPrice * item.quantity)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {summary?.orderId === orderId && (
           <div className="mb-5 space-y-2 border-y border-line py-4 text-sm">

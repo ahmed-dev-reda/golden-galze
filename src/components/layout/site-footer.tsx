@@ -25,29 +25,17 @@ async function getStorefront() {
   }
 }
 
-function safeSocialHref(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? url.toString()
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function SiteFooter() {
   const settings = await getStorefront();
   const whatsappUrl = settings ? buildWhatsAppUrl(settings.whatsapp) : null;
-  const socialLinks = settings
-    ? [
-        { label: "فيسبوك", href: safeSocialHref(settings.facebookUrl), Icon: FaFacebookF },
-        { label: "إنستغرام", href: safeSocialHref(settings.instagramUrl), Icon: FaInstagram },
-        { label: "تيك توك", href: safeSocialHref(settings.tiktokUrl), Icon: FaTiktok },
-        { label: "يوتيوب", href: safeSocialHref(settings.youtubeUrl), Icon: FaYoutube },
-      ].filter((item) => item.href)
-    : [];
+  const socialLinks = [
+    { label: "فيسبوك", href: settings.facebookUrl, Icon: FaFacebookF },
+    { label: "إنستغرام", href: settings.instagramUrl, Icon: FaInstagram },
+    { label: "تيك توك", href: settings.tiktokUrl, Icon: FaTiktok },
+    { label: "يوتيوب", href: settings.youtubeUrl, Icon: FaYoutube },
+  ];
 
+  console.log("Social Links:", socialLinks); // Debugging line
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-2 gap-x-4 gap-y-6 py-7 sm:grid-cols-[2fr_1fr_1fr] sm:gap-9">
