@@ -18,6 +18,7 @@ async function getStorefront() {
     await connection();
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_storefront_settings");
+    console.log("Storefront settings data:", data);
     if (error) return null;
     return parseStorefrontSettings(data);
   } catch {
@@ -37,7 +38,6 @@ export async function SiteFooter() {
       ]
     : [];
 
-  console.log("Social Links:", socialLinks); // Debugging line
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-2 gap-x-4 gap-y-6 py-7 sm:grid-cols-[2fr_1fr_1fr] sm:gap-9">
@@ -81,6 +81,7 @@ export async function SiteFooter() {
           <h2 className="mb-1 mt-0 text-sm font-semibold text-ink">
             تواصل معانا
           </h2>
+
           {whatsappUrl ? (
             <a
               className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
@@ -92,26 +93,24 @@ export async function SiteFooter() {
               <FaWhatsapp className="size-4" aria-hidden="true" />
               واتساب
             </a>
-          ) : (
-            <span>بيانات التواصل هتتوفر قريب.</span>
-          )}
+          ) : null}
 
-          {socialLinks.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              {socialLinks.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href ?? ""}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  title={label}
-                  className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-brand hover:text-brand"
-                >
-                  <Icon className="size-4" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
+          {socialLinks.map(({ label, href, Icon }) => (
+            <a
+              key={label}
+              href={href ?? ""}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={label}
+              className="inline-flex items-center gap-1.5 font-semibold text-brand transition-colors hover:underline"
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </a>
+          ))}
+
+          {!whatsappUrl && socialLinks.length === 0 && (
+            <span>بيانات التواصل هتتوفر قريب.</span>
           )}
         </div>
       </div>

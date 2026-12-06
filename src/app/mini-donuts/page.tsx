@@ -15,7 +15,7 @@ export default function MiniDonutsPage() {
     <CategoryPage
       category={DONUT_CATEGORIES.mini}
       title="الميني دونات"
-      description="ميني دونات قطع صغيرة ولذيذة، مناسبة للمشاركة والمناسبات."
+      description="لو محتار تختار ايه، الميني دونات هو الحل! اختار من تشكيلتنا المتنوعة واستمتع بأحلى طعم"
       path="/mini-donuts"
     />
   );
