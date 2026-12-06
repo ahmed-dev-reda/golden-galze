@@ -28,12 +28,14 @@ async function getStorefront() {
 export async function SiteFooter() {
   const settings = await getStorefront();
   const whatsappUrl = settings ? buildWhatsAppUrl(settings.whatsapp) : null;
-  const socialLinks = [
-    { label: "فيسبوك", href: settings.facebookUrl, Icon: FaFacebookF },
-    { label: "إنستغرام", href: settings.instagramUrl, Icon: FaInstagram },
-    { label: "تيك توك", href: settings.tiktokUrl, Icon: FaTiktok },
-    { label: "يوتيوب", href: settings.youtubeUrl, Icon: FaYoutube },
-  ];
+  const socialLinks = settings
+    ? [
+        { label: "فيسبوك", href: settings.facebookUrl, Icon: FaFacebookF },
+        { label: "إنستغرام", href: settings.instagramUrl, Icon: FaInstagram },
+        { label: "تيك توك", href: settings.tiktokUrl, Icon: FaTiktok },
+        { label: "يوتيوب", href: settings.youtubeUrl, Icon: FaYoutube },
+      ]
+    : [];
 
   console.log("Social Links:", socialLinks); // Debugging line
   return (
