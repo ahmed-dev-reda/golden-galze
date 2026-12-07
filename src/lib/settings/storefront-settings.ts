@@ -1,5 +1,3 @@
-import { safeInstapayPaymentLink } from "@/lib/settings/instapay";
-
 export const WORKING_DAY_OPTIONS = [
   "السبت",
   "الأحد",
@@ -97,7 +95,7 @@ export function parseStorefrontSettings(
     instapayAccount.split(/\r?\n/);
   const instapayAccountValue = instapayAccountLine.trim();
   let instapayPaymentLink = instapayLinkParts.join("\n").trim();
-  if (!instapayPaymentLink && safeInstapayPaymentLink(instapayAccountValue)) {
+  if (!instapayPaymentLink && instapayAccountValue) {
     // Older settings may store the payment link directly in the account field.
     instapayPaymentLink = instapayAccountValue;
   }

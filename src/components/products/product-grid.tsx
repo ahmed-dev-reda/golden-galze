@@ -1,5 +1,5 @@
 import type { Donut } from "@/lib/types";
-import { DONUT_CATEGORY_EMPTY_MESSAGES } from "@/lib/constants";
+
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { ProductCard } from "./product-card";
@@ -40,6 +40,16 @@ function mapDonuts(data: DonutRow[]): Donut[] {
     };
   });
 }
+export const DONUT_CATEGORIES = {
+  filled: "دونات محشي",
+  mini: "ميني دونات",
+} as const;
+
+/** رسالة القسم الفارغ لكل نوع دونات (المفتاح هو قيمة donuts.category). */
+export const DONUT_CATEGORY_EMPTY_MESSAGES: Record<string, string> = {
+  [DONUT_CATEGORIES.filled]: "مفيش دونات محشي دلوقتي",
+  [DONUT_CATEGORIES.mini]: "مفيش ميني دونات حاليًا",
+};
 
 export async function ProductGrid({
   category,

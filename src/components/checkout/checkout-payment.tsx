@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { UploadCloud } from "lucide-react";
-import { safeInstapayPaymentLink } from "@/lib/settings/instapay";
+
 import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
 import { cn } from "@/lib/utils";
 import {
@@ -51,9 +51,7 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
   const paymentProofInputRef = useRef<HTMLInputElement>(null);
   const paymentProofPreviewUrlRef = useRef("");
 
-  const instapayPaymentLink = safeInstapayPaymentLink(
-    settings.instapayPaymentLink,
-  );
+  const instapayPaymentLink = settings.instapayPaymentLink;
 
   const setPaymentProofPreviewFile = useCallback((file: File | null) => {
     if (paymentProofPreviewUrlRef.current) {
@@ -149,11 +147,7 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
         <div className="grid gap-2">
           {settings.cashOnDeliveryEnabled && (
             <label className="flex min-h-11 items-center gap-2 rounded-md border border-line p-2.5">
-              <input
-                type="radio"
-                value="cash"
-                {...register("paymentMethod")}
-              />
+              <input type="radio" value="cash" {...register("paymentMethod")} />
               <span>الدفع عند الاستلام</span>
             </label>
           )}
@@ -224,13 +218,9 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
             aria-required="true"
             aria-invalid={Boolean(errors.paymentProof)}
             aria-describedby={
-              errors.paymentProof
-                ? "payment-proof-error"
-                : "payment-proof-hint"
+              errors.paymentProof ? "payment-proof-error" : "payment-proof-hint"
             }
           />
-
-       
 
           {/* Upload Frame */}
           <button

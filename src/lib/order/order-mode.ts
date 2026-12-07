@@ -5,11 +5,6 @@ export const ORDER_MODE_LABELS: Record<OrderMode, string> = {
   preorder: "هحجز بكرة",
 };
 
-export const ORDER_TYPE_LABELS: Record<OrderMode, string> = {
-  today: "دوناتس النهاردة",
-  preorder: "حجز لبكرة",
-};
-
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Africa/Cairo",
   year: "numeric",

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { CategoryPage } from "@/components/products/category-page";
-import { DONUT_CATEGORIES } from "@/lib/constants";
+
 import { buildPageMetadata } from "@/lib/seo/seo";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { DONUT_CATEGORIES } from "@/components/products/product-grid";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "دونات محشي طازة | جولدن جليز دونات",

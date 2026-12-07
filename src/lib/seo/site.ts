@@ -2,7 +2,7 @@
  * Production URL confirmed from the live deployment and the repository
  * homepage. Keep the spelling exactly as-is (the domain uses "galze").
  */
-export const SITE_URL = "https://www.golden-glaze-donuts.com/";
+export const SITE_URL = "https://golden-galze.vercel.app";
 
 export const SITE_NAME = "جولدن جليز دونات";
 export const SITE_NAME_EN = "Golden Glaze Donuts";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl } from "@/lib/utils";
 import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
 import type { CSSProperties } from "react";
@@ -18,8 +18,7 @@ const SOCIAL_STYLES = {
   facebook: { accent: "#1877F2", background: "#1877F2" },
   instagram: {
     accent: "#E1306C",
-    background:
-      "linear-gradient(45deg, #FCAF45 0%, #E1306C 50%, #833AB4 100%)",
+    background: "linear-gradient(45deg, #FCAF45 0%, #E1306C 50%, #833AB4 100%)",
   },
   tiktok: { accent: "#FE2C55", background: "#FE2C55" },
   youtube: { accent: "#FF0033", background: "#FF0033" },
