@@ -320,15 +320,7 @@ export function CheckoutForm({
           </p>
         )}
 
-        <div className="space-y-4">
-          <CheckoutOrderSummary
-            items={items}
-            hasHydrated={hasHydrated}
-            subtotal={subtotal}
-            deliveryFee={deliveryFee}
-            city={city}
-            total={total}
-          />
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)]">
           <form
             className="rounded-[10px] border border-line bg-white p-4 sm:p-5"
             onSubmit={(event) => {
@@ -416,6 +408,14 @@ export function CheckoutForm({
               </CheckoutCollapsibleCard>
             </div>
           </form>
+          <CheckoutOrderSummary
+            items={items}
+            hasHydrated={hasHydrated}
+            subtotal={subtotal}
+            deliveryFee={deliveryFee}
+            city={city}
+            total={total}
+          />
         </div>
       </main>
     </FormProvider>
