@@ -13,6 +13,7 @@ import { getStorefrontContent } from "@/lib/settings/storefront-content";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildWebsiteJsonLd } from "@/lib/seo/structured-data";
 import { buildPageMetadata } from "@/lib/seo/seo";
+import Hero from "@/components/welcome/hero";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "جولدن جليز دونات | دونات محشي وميني دونات طازة",
@@ -39,14 +40,7 @@ async function HomeContent() {
   return (
     <main>
       <JsonLd data={buildWebsiteJsonLd()} />
-      <section className="relative mx-auto mt-4 max-w-6xl overflow-hidden rounded-xl px-6 sm:mt-[30px] sm:px-12 ">
-        <h1 className="my-2 text-[25px] font-bold leading-relaxed sm:text-[38px] w-fit mx-auto">
-          {content.welcomeMessage}
-        </h1>
-        <p className="mb-5 mt-0 max-w-[490px] text-sm text-[#725e56] sm:text-base w-fit mx-auto">
-          {content.welcomeParagraph}
-        </p>
-      </section>
+      <Hero content={content} />
       <section className="mx-auto w-[calc(100%-2rem)] max-w-6xl pt-4 sm:pt-6">
         <OrderModeSelector
           todayDate={cairoBusinessDate()}

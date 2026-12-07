@@ -21,7 +21,11 @@ export default function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-brand">
+    <motion.header
+      initial={{ scaleY: 0, originY: 0 }}
+      animate={{ scaleY: 1 }}
+      className="sticky top-0 z-50 border-b border-white/10 bg-brand"
+    >
       <div className="relative mx-auto flex min-h-16 w-[calc(100%-2rem)] max-w-6xl items-center justify-between gap-4 sm:min-h-[76px]">
         {/* Logo */}
         <Link
@@ -137,6 +141,6 @@ export default function AppHeader() {
           </motion.nav>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }

@@ -6,6 +6,7 @@ import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order/order-mode";
 import type { PreorderDateOption } from "@/lib/order/preorder-dates";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cart-store";
+import { motion } from "motion/react";
 
 type Props = {
   compact?: boolean;
@@ -92,7 +93,10 @@ export function OrderModeSelector({
     ) : null;
 
   return (
-    <section
+    <motion.section
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 }}
       className={cn(
         "rounded-xl border border-line bg-white p-4 sm:p-5",
         className,
@@ -140,7 +144,7 @@ export function OrderModeSelector({
           onConfirm={confirmSwitch}
         />
       )}
-    </section>
+    </motion.section>
   );
 }
 
