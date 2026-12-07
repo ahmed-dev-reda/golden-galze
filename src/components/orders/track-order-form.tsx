@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Copy, Loader2 } from "lucide-react";
 import { trackGuestOrder, type TrackOrderResult } from "@/app/actions/orders";
-import { formatPrice, productName } from "@/lib/settings/format";
+import { formatPrice } from "@/lib/settings/format";
 import { cn } from "@/lib/utils";
 
 const fieldClass =
@@ -243,7 +243,7 @@ export function TrackOrderForm() {
                   key={`${item.name}-${index}`}
                 >
                   <span>
-                    {productName(item.name)} × {item.quantity}
+                    {item.name} × {item.quantity}
                   </span>
                   <span className="shrink-0">
                     {formatPrice(item.unitPrice * item.quantity)}

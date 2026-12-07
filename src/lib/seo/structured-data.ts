@@ -1,4 +1,3 @@
-import { productName } from "@/lib/settings/format";
 import {
   SERVICE_AREAS,
   SITE_DESCRIPTION,
@@ -79,10 +78,10 @@ export function buildItemListJsonLd({ url, name, donuts }: ItemListInput) {
       position: index + 1,
       item: {
         "@type": "Product",
-        name: productName(donut.name),
+        name: donut.name,
         sku: donut.id,
         image: donut.imageUrl ?? undefined,
-        description: `${productName(donut.name)} — ${donut.category} طازة من ${SITE_NAME}.`,
+        description: `${donut.name} — ${donut.category} طازة من ${SITE_NAME}.`,
         category: donut.category,
         offers: {
           "@type": "Offer",

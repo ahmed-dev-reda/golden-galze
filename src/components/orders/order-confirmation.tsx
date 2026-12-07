@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice, productName } from "@/lib/settings/format";
+import { formatPrice } from "@/lib/settings/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type OrderSummaryItem = {
@@ -301,7 +301,7 @@ export function OrderConfirmation({
                     {item.imageUrl ? (
                       <Image
                         src={item.imageUrl}
-                        alt={`${productName(item.name)} — دونات من جولدن جليز دونات`}
+                        alt={`${item.name} — دونات من جولدن جليز دونات`}
                         fill
                         sizes="56px"
                         className="object-cover"
@@ -317,7 +317,7 @@ export function OrderConfirmation({
                   </div>
                   <div className="min-w-0">
                     <p className="m-0 truncate text-sm font-semibold">
-                      {productName(item.name)}
+                      {item.name}
                     </p>
                     <p className="m-0 mt-0.5 text-xs text-muted">
                       {item.quantity} × {formatPrice(item.unitPrice)}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -12,8 +11,10 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { createOrder } from "@/app/actions/orders";
-import { cleanAddressPart, formatDeliveryAddress } from "@/lib/settings/address";
-import { formatPrice, productName } from "@/lib/settings/format";
+import {
+  cleanAddressPart,
+  formatDeliveryAddress,
+} from "@/lib/settings/address";
 import {
   arabicWeekdayLabel,
   type PreorderDateOption,
@@ -25,8 +26,13 @@ import {
   type CheckoutFormValues,
 } from "@/lib/validations/checkout";
 import { selectCartSubtotal, useCartStore } from "@/store/cart-store";
-import { CheckoutFields } from "./checkout-fields";
+import { CheckoutCollapsibleCard } from "./checkout-collapsible-card";
+import {
+  CheckoutAddressFields,
+  CheckoutPersonalFields,
+} from "./checkout-fields";
 import { CheckoutLocation } from "./checkout-location";
+import { CheckoutOrderSummary } from "./checkout-order-summary";
 import { CheckoutPayment } from "./checkout-payment";
 
 type CheckoutFormProps = {
@@ -319,6 +325,14 @@ export function CheckoutForm({
         )}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)]">
+          <CheckoutOrderSummary
+            items={items}
+            hasHydrated={hasHydrated}
+            subtotal={subtotal}
+            deliveryFee={deliveryFee}
+            city={city}
+            total={total}
+          />
           <form
             className="rounded-[10px] border border-line bg-white p-4 sm:p-5"
             onSubmit={(event) => {
@@ -329,118 +343,83 @@ export function CheckoutForm({
             <input type="hidden" name="orderMode" value={mode} />
             <input type="hidden" {...register("deliveryDate")} />
             <input type="hidden" {...register("customerLocationUrl")} />
-            {mode === "preorder" && preorderDates.length > 0 && (
-              <div className="mb-4 rounded-md border border-line p-3">
-                <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
-                  اختار تاريخ الاستلام
-                </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {preorderDates.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={
-                        selectedDeliveryOption?.value === option.value
-                      }
-                      onClick={() => {
-                        setPreorderDate(option.value);
-                        clearErrors("deliveryDate");
-                      }}
-                      className={cn(
-                        "min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors",
-                        selectedDeliveryOption?.value === option.value
-                          ? "border-brand bg-brand text-white"
-                          : "border-field-line bg-white text-warm hover:bg-brand-light",
-                      )}
-                    >
-                      {option.displayLabel}
-                    </button>
-                  ))}
+            <div className="flex flex-col gap-5">
+              <CheckoutCollapsibleCard step={1} title="بياناتي">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <CheckoutPersonalFields />
                 </div>
-              </div>
-            )}
+              </CheckoutCollapsibleCard>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <CheckoutFields deliveryAreas={settings.deliveryAreas} />
-              <CheckoutLocation />
-              <CheckoutPayment settings={settings} />
-            </div>
+              <CheckoutCollapsibleCard step={2} title="مكان التوصيل">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <CheckoutAddressFields
+                    deliveryAreas={settings.deliveryAreas}
+                  />
+                  <CheckoutLocation />
+                </div>
+              </CheckoutCollapsibleCard>
 
-            {submitError && (
-              <p
-                className="mt-4 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
-                role="alert"
-              >
-                {submitError}
-              </p>
-            )}
+              <CheckoutCollapsibleCard step={3} title="تأكيد الطلب">
+                {mode === "preorder" && preorderDates.length > 0 && (
+                  <div className="mb-4 rounded-md border border-line bg-white p-3">
+                    <p className="mb-2 text-[13px] font-semibold text-[#493a34]">
+                      اختار تاريخ الاستلام
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {preorderDates.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          aria-pressed={
+                            selectedDeliveryOption?.value === option.value
+                          }
+                          onClick={() => {
+                            setPreorderDate(option.value);
+                            clearErrors("deliveryDate");
+                          }}
+                          className={cn(
+                            "min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors",
+                            selectedDeliveryOption?.value === option.value
+                              ? "border-brand bg-brand text-white"
+                              : "border-field-line bg-white text-warm hover:bg-brand-light",
+                          )}
+                        >
+                          {option.displayLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-            {!stockIsValid && (
-              <p className="mt-4 text-[12px] text-[#8a5a1f]" role="status">
-                الكمية المطلوبة غير متاحة اليوم، أو لم يُحدد مخزون اليوم بعد.
-              </p>
-            )}
-            <button
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              type="submit"
-              disabled={!canSubmit || isSubmitting}
-            >
-              {isSubmitting ? "جارٍ تأكيد الطلب..." : "تأكيد الطلب"}
-            </button>
-          </form>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <CheckoutPayment settings={settings} />
+                </div>
 
-          <aside className="rounded-[10px] border border-line bg-white p-4 sm:p-5">
-            <h2 className="mb-4 mt-0 text-[17px] font-semibold">ملخص طلبك</h2>
-            {!hasHydrated ? (
-              <p className="text-sm text-muted">جارٍ استرجاع محتويات السلة...</p>
-            ) : items.length === 0 ? (
-              <div className="text-sm text-muted">
-                <p>لا توجد منتجات في السلة.</p>
-                <Link
-                  className="font-semibold text-brand hover:underline"
-                  href="/"
+                {submitError && (
+                  <p
+                    className="mt-4 rounded-md bg-[#fff1f1] p-3 text-sm text-[#9b2939]"
+                    role="alert"
+                  >
+                    {submitError}
+                  </p>
+                )}
+
+                {!stockIsValid && (
+                  <p className="mt-4 text-[12px] text-[#8a5a1f]" role="status">
+                    الكمية المطلوبة غير متاحة اليوم، أو لم يُحدد مخزون اليوم
+                    بعد.
+                  </p>
+                )}
+                <button
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  type="submit"
+                  disabled={!canSubmit || isSubmitting}
                 >
-                  اختار الدونات اللي بتحبها
-                </Link>
-              </div>
-            ) : (
-              <>
-                <ul className="m-0 list-none space-y-3 p-0">
-                  {items.map((item) => (
-                    <li
-                      className="flex justify-between gap-3 text-sm"
-                      key={item.id}
-                    >
-                      <span>
-                        {productName(item.name)} × {item.quantity}
-                      </span>
-                      <span className="shrink-0">
-                        {formatPrice(item.price * item.quantity)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-sm">
-                  <span>المنتجات</span>
-                  <span>{formatPrice(subtotal)}</span>
-                </div>
-                <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-sm">
-                  <span>التوصيل</span>
-                  <span>{city ? formatPrice(deliveryFee) : "—"}</span>
-                </div>
-                <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold">
-                  <span>الإجمالي</span>
-                  <span>{formatPrice(total)}</span>
-                </div>
-              </>
-            )}
-            <Link
-              className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-soft-surface px-5 font-semibold text-warm"
-              href="/cart"
-            >
-              تعديل السلة
-            </Link>
-          </aside>
+                  {isSubmitting ? "جارٍ تأكيد الطلب..." : "تأكيد الطلب"}
+                </button>
+              </CheckoutCollapsibleCard>
+            </div>
+          </form>
         </div>
       </main>
     </FormProvider>

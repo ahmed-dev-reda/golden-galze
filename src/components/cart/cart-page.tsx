@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { formatPrice, productName } from "@/lib/settings/format";
+import { formatPrice } from "@/lib/settings/format";
 import { type PreorderDateOption } from "@/lib/order/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
@@ -109,7 +109,7 @@ export function CartPage({
                   <Image
                     className="object-cover"
                     src={item.image_url}
-                    alt={`${productName(item.name)} — دونات من جولدن جليز دونات`}
+                    alt={`${item.name} — دونات من جولدن جليز دونات`}
                     fill
                     sizes="86px"
                   />
@@ -124,7 +124,7 @@ export function CartPage({
               </div>
               <div className="min-w-0">
                 <h2 className="mb-1 mt-0 truncate text-[15px] font-semibold">
-                  {productName(item.name)}
+                  {item.name}
                 </h2>
                 <p className="m-0 text-[13px] text-muted">
                   سعر القطعة: {formatPrice(item.price)}
@@ -136,7 +136,7 @@ export function CartPage({
               <div className="col-start-2 flex items-center justify-between gap-3 sm:col-start-auto">
                 <div
                   className="flex h-[35px] items-center gap-2 rounded-md border border-line px-1.5"
-                  aria-label={`كمية ${productName(item.name)}`}
+                  aria-label={`كمية ${item.name}`}
                 >
                   <button
                     className="h-7 w-5 cursor-pointer border-0 bg-transparent text-xl text-warm disabled:cursor-not-allowed disabled:opacity-40"

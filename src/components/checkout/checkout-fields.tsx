@@ -16,14 +16,9 @@ const wideLabelWithFieldClass = cn(
   labelClass,
 );
 
-type CheckoutFieldsProps = {
-  deliveryAreas: string[];
-};
-
-/** Customer and delivery-address fields shared by the checkout form. */
-export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
+/** Customer details shown in the "بياناتي" section. */
+export function CheckoutPersonalFields() {
   const {
-    control,
     register,
     formState: { errors },
   } = useFormContext<CheckoutFormValues>();
@@ -91,6 +86,26 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
           </span>
         )}
       </label>
+    </>
+  );
+}
+
+type CheckoutAddressFieldsProps = {
+  deliveryAreas: string[];
+};
+
+/** Delivery-address fields shown in the "مكان التوصيل" section. */
+export function CheckoutAddressFields({
+  deliveryAreas,
+}: CheckoutAddressFieldsProps) {
+  const {
+    control,
+    register,
+    formState: { errors },
+  } = useFormContext<CheckoutFormValues>();
+
+  return (
+    <>
       <label className={labelWithFieldClass} htmlFor="city">
         المنطقة
         <Controller

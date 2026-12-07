@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, Eye, Minus, Plus, ShoppingCart } from "lucide-react";
-import { formatPrice, productName } from "@/lib/settings/format";
+import { formatPrice } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
@@ -96,7 +96,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
           {donut.imageUrl ? (
             <Image
               src={donut.imageUrl}
-              alt={`${productName(donut.name)} — ${donut.category} من جولدن جليز دونات`}
+              alt={`${donut.name} — ${donut.category} من جولدن جليز دونات`}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="animate-[card-image-in_0.45s_ease-out] object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
@@ -124,7 +124,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
               type="button"
               onClick={() => setDetailsOpen(true)}
               className={actionButtonClass}
-              aria-label={`عرض تفاصيل ${productName(donut.name)}`}
+              aria-label={`عرض تفاصيل ${donut.name}`}
             >
               <Eye className="size-[18px]" aria-hidden="true" />
             </button>
@@ -157,7 +157,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
           </span>
 
           <h3 className="m-0 mt-1 line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-[1.3] text-ink sm:text-[15px]">
-            {productName(donut.name)}
+            {donut.name}
           </h3>
 
           <span className="mt-1 text-sm font-bold text-brand">

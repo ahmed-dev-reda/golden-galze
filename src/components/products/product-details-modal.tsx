@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Check, Minus, Plus, ShoppingCart, X } from "lucide-react";
-import { formatPrice, productName } from "@/lib/settings/format";
+import { formatPrice } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +84,7 @@ export function ProductDetailsModal({
           {donut.imageUrl ? (
             <Image
               src={donut.imageUrl}
-              alt={`${productName(donut.name)} — ${donut.category} من جولدن جليز دونات`}
+              alt={`${donut.name} — ${donut.category} من جولدن جليز دونات`}
               fill
               sizes="(max-width: 640px) 100vw, 448px"
               className="object-cover"
@@ -125,7 +125,7 @@ export function ProductDetailsModal({
             id={`donut-details-title-${donut.id}`}
             className="m-0 mt-1 text-lg font-bold text-ink"
           >
-            {productName(donut.name)}
+            {donut.name}
           </h2>
 
           <span className="mt-1 text-base font-bold text-brand">
