@@ -19,6 +19,7 @@ import {
   type PreorderDateOption,
 } from "@/lib/order/preorder-dates";
 import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
+import { cn } from "@/lib/utils";
 import {
   createCheckoutSchema,
   type CheckoutFormValues,
@@ -345,11 +346,12 @@ export function CheckoutForm({
                         setPreorderDate(option.value);
                         clearErrors("deliveryDate");
                       }}
-                      className={`min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
+                      className={cn(
+                        "min-h-10 rounded-md border px-3 text-[12px] font-semibold transition-colors",
                         selectedDeliveryOption?.value === option.value
                           ? "border-brand bg-brand text-white"
-                          : "border-field-line bg-white text-warm hover:bg-brand-light"
-                      }`}
+                          : "border-field-line bg-white text-warm hover:bg-brand-light",
+                      )}
                     >
                       {option.displayLabel}
                     </button>

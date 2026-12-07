@@ -5,8 +5,24 @@ import { useState } from "react";
 import { Check, Eye, Minus, Plus, ShoppingCart } from "lucide-react";
 import { formatPrice, productName } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
 import { ProductDetailsModal } from "./product-details-modal";
+
+const cardClass =
+  "group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/3 duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(52,37,31,0.07),0_20px_38px_-18px_rgba(52,37,31,0.45)] transition-all";
+
+const actionsClass =
+  "absolute bottom-3 right-3 flex items-center gap-2 transition-[opacity,transform] duration-300 ease-out pointer-fine:pointer-events-none pointer-fine:translate-y-1 pointer-fine:opacity-0 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100";
+
+const actionButtonClass =
+  "flex size-10 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(52,37,31,0.22)] ring-1 ring-black/10 transition-colors duration-200 hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-ink";
+
+const stepperClass =
+  "mt-2.5 flex w-full max-w-[136px] items-center justify-between rounded-full border border-line bg-white px-1";
+
+const stepperButtonClass =
+  "flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
 export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
   const addItem = useCartStore((state) => state.addItem);
@@ -73,12 +89,9 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
     setTimeout(() => setIsAdded(false), 700);
   }
 
-  const actionButtonClass =
-    "flex size-10 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(52,37,31,0.22)] ring-1 ring-black/10 transition-colors duration-200 hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-ink";
-
   return (
     <>
-      <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/[0.03] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(52,37,31,0.07),0_20px_38px_-18px_rgba(52,37,31,0.45)]">
+      <article className={cardClass}>
         <div className="relative aspect-square w-full overflow-hidden rounded-t-[14px] bg-[#f9f4f0]">
           {donut.imageUrl ? (
             <Image
@@ -106,7 +119,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
           )}
 
           {/* Floating actions: always visible on mobile, revealed on hover/focus on desktop. */}
-          <div className="absolute bottom-3 right-3 flex items-center gap-2 transition-[opacity,transform] duration-300 ease-out pointer-fine:pointer-events-none pointer-fine:translate-y-1 pointer-fine:opacity-0 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100">
+          <div className={actionsClass}>
             <button
               type="button"
               onClick={() => setDetailsOpen(true)}
@@ -152,23 +165,21 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
           </span>
 
           <p
-            className={`m-0 mt-1 text-[11px] font-semibold ${
-              soldOut ? "text-[#9b2939]" : "text-brand/80"
-            }`}
+            className={cn(
+              "m-0 mt-1 text-[11px] font-semibold",
+              soldOut ? "text-[#9b2939]" : "text-brand/80",
+            )}
             aria-live="polite"
           >
             {stockLabel}
           </p>
 
-          <div
-            className="mt-2.5 flex w-full max-w-[136px] items-center justify-between rounded-full border border-line bg-white px-1"
-            aria-label="اختار الكمية"
-          >
+          <div className={stepperClass} aria-label="اختار الكمية">
             <button
               type="button"
               onClick={decreaseQuantity}
               disabled={quantity <= 1 || soldOut}
-              className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className={stepperButtonClass}
               aria-label="قلل الكمية"
             >
               <Minus className="size-3.5" aria-hidden="true" />
@@ -185,7 +196,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
               type="button"
               onClick={increaseQuantity}
               disabled={quantity >= maxQuantity || soldOut}
-              className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className={stepperButtonClass}
               aria-label="زود الكمية"
             >
               <Plus className="size-3.5" aria-hidden="true" />

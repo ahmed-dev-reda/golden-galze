@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { CartHydration } from "@/components/cart/cart-hydration";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildOrganizationJsonLd } from "@/lib/seo/structured-data";
+import { cn } from "@/lib/utils";
 import {
   DEFAULT_OG_IMAGE,
   SITE_DESCRIPTION,
@@ -86,7 +87,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${ibm.className} h-full antialiased`}>
+    <html lang="ar" dir="rtl" className={cn(ibm.className, "h-full antialiased")}>
       <body className="flex min-h-screen flex-col bg-page text-ink antialiased">
         <JsonLd data={buildOrganizationJsonLd()} />
         <CartHydration />

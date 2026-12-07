@@ -2,12 +2,19 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 import { ADDRESS_LIMITS } from "@/lib/settings/address";
+import { cn } from "@/lib/utils";
 import type { CheckoutFormValues } from "@/lib/validations/checkout";
 
 export const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
 export const labelClass = "text-[13px] font-semibold text-[#493a34]";
 export const fieldErrorClass = "text-[12px] font-normal text-[#9b2939]";
+
+const labelWithFieldClass = cn("flex flex-col gap-1.5", labelClass);
+const wideLabelWithFieldClass = cn(
+  "flex flex-col gap-1.5 sm:col-span-2",
+  labelClass,
+);
 
 type CheckoutFieldsProps = {
   deliveryAreas: string[];
@@ -23,7 +30,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
 
   return (
     <>
-      <label className={`flex flex-col gap-1.5 ${labelClass}`} htmlFor="name">
+      <label className={labelWithFieldClass} htmlFor="name">
         الاسم
         <input
           className={fieldClass}
@@ -40,7 +47,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
           </span>
         )}
       </label>
-      <label className={`flex flex-col gap-1.5 ${labelClass}`} htmlFor="phone">
+      <label className={labelWithFieldClass} htmlFor="phone">
         رقم الموبايل
         <input
           className={fieldClass}
@@ -59,7 +66,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 ${labelClass}`}
+        className={labelWithFieldClass}
         htmlFor="alternate-phone"
       >
         رقم موبايل بديل (اختياري)
@@ -84,7 +91,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
           </span>
         )}
       </label>
-      <label className={`flex flex-col gap-1.5 ${labelClass}`} htmlFor="city">
+      <label className={labelWithFieldClass} htmlFor="city">
         المنطقة
         <Controller
           control={control}
@@ -117,7 +124,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+        className={wideLabelWithFieldClass}
         htmlFor="building-name"
       >
         اسم المبنى
@@ -143,7 +150,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 ${labelClass}`}
+        className={labelWithFieldClass}
         htmlFor="apartment"
       >
         رقم الشقة
@@ -162,7 +169,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
           </span>
         )}
       </label>
-      <label className={`flex flex-col gap-1.5 ${labelClass}`} htmlFor="floor">
+      <label className={labelWithFieldClass} htmlFor="floor">
         الدور (اختياري)
         <input
           className={fieldClass}
@@ -180,7 +187,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+        className={wideLabelWithFieldClass}
         htmlFor="street"
       >
         الشارع
@@ -200,7 +207,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+        className={wideLabelWithFieldClass}
         htmlFor="landmark"
       >
         علامة مميزة (اختياري)
@@ -220,7 +227,7 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
         )}
       </label>
       <label
-        className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+        className={wideLabelWithFieldClass}
         htmlFor="street-label"
       >
         تسمية الشارع (اختياري)
@@ -247,12 +254,12 @@ export function CheckoutFields({ deliveryAreas }: CheckoutFieldsProps) {
       </label>
 
       <label
-        className={`flex flex-col gap-1.5 sm:col-span-2 ${labelClass}`}
+        className={wideLabelWithFieldClass}
         htmlFor="notes"
       >
         ملاحظات الطلب (اختياري)
         <textarea
-          className={`${fieldClass} min-h-[86px]`}
+          className={cn(fieldClass, "min-h-[86px]")}
           id="notes"
           maxLength={500}
           {...register("notes")}

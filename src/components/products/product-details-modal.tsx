@@ -6,6 +6,22 @@ import { createPortal } from "react-dom";
 import { Check, Minus, Plus, ShoppingCart, X } from "lucide-react";
 import { formatPrice, productName } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const overlayClass =
+  "fixed inset-0 z-[100] flex animate-[overlay-in_0.2s_ease-out] items-end justify-center bg-[#1b110d]/60 backdrop-blur-[2px] sm:items-center sm:p-4";
+
+const panelClass =
+  "relative flex max-h-[92vh] w-full max-w-md animate-[modal-panel-in_0.25s_ease-out] flex-col overflow-y-auto rounded-t-[22px] bg-white shadow-[0_24px_60px_-12px_rgba(27,17,13,0.45)] sm:rounded-[22px]";
+
+const closeButtonClass =
+  "absolute left-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+
+const stepperButtonClass =
+  "flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+
+const addButtonClass =
+  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 type ProductDetailsModalProps = {
   donut: Donut;
@@ -56,17 +72,13 @@ export function ProductDetailsModal({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex animate-[overlay-in_0.2s_ease-out] items-end justify-center bg-[#1b110d]/60 backdrop-blur-[2px] sm:items-center sm:p-4"
-      onClick={onClose}
-      role="presentation"
-    >
+    <div className={overlayClass} onClick={onClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={`donut-details-title-${donut.id}`}
         onClick={(event) => event.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-md animate-[modal-panel-in_0.25s_ease-out] flex-col overflow-y-auto rounded-t-[22px] bg-white shadow-[0_24px_60px_-12px_rgba(27,17,13,0.45)] sm:rounded-[22px]"
+        className={panelClass}
       >
         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#f9f4f0]">
           {donut.imageUrl ? (
@@ -97,7 +109,7 @@ export function ProductDetailsModal({
             type="button"
             onClick={onClose}
             autoFocus
-            className="absolute left-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className={closeButtonClass}
             aria-label="إغلاق التفاصيل"
           >
             <X className="size-4" aria-hidden="true" />
@@ -121,9 +133,10 @@ export function ProductDetailsModal({
           </span>
 
           <p
-            className={`m-0 mt-1 text-[12px] font-semibold ${
-              soldOut ? "text-[#9b2939]" : "text-brand/80"
-            }`}
+            className={cn(
+              "m-0 mt-1 text-[12px] font-semibold",
+              soldOut ? "text-[#9b2939]" : "text-brand/80",
+            )}
           >
             {stockLabel}
           </p>
@@ -137,7 +150,7 @@ export function ProductDetailsModal({
                 type="button"
                 onClick={onDecrease}
                 disabled={quantity <= 1 || soldOut}
-                className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                className={stepperButtonClass}
                 aria-label="قلل الكمية"
               >
                 <Minus className="size-4" aria-hidden="true" />
@@ -151,7 +164,7 @@ export function ProductDetailsModal({
                 type="button"
                 onClick={onIncrease}
                 disabled={quantity >= maxQuantity || soldOut}
-                className="flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                className={stepperButtonClass}
                 aria-label="زود الكمية"
               >
                 <Plus className="size-4" aria-hidden="true" />
@@ -162,7 +175,7 @@ export function ProductDetailsModal({
               type="button"
               onClick={onAddToCart}
               disabled={!canAdd}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className={addButtonClass}
             >
               {isAdded ? (
                 <Check className="size-4" aria-hidden="true" />

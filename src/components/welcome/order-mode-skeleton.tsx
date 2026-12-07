@@ -1,14 +1,17 @@
-function Skeleton({ className = "" }: { className?: string }) {
-  return (
-    <div className={`animate-pulse rounded-md bg-[#eee5df] ${className}`} />
-  );
+import { cn } from "@/lib/utils";
+
+function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-md bg-[#eee5df]", className)} />;
 }
 
 /** Placeholder that mirrors the order-mode card on the home and category pages. */
-export function OrderModeSkeleton({ className = "" }: { className?: string }) {
+export function OrderModeSkeleton({ className }: { className?: string }) {
   return (
     <section
-      className={`rounded-xl border border-line bg-white p-4 sm:p-5 ${className}`}
+      className={cn(
+        "rounded-xl border border-line bg-white p-4 sm:p-5",
+        className,
+      )}
       aria-hidden="true"
     >
       <Skeleton className="h-5 w-44" />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Cookie, MoonStar } from "lucide-react";
 import { ORDER_MODE_LABELS, type OrderMode } from "@/lib/order/order-mode";
 import type { PreorderDateOption } from "@/lib/order/preorder-dates";
+import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cart-store";
 
 type Props = {
@@ -65,7 +66,7 @@ export function OrderModeSelector({
   const datePicker =
     mode === "preorder" && preorderDates.length > 0 ? (
       <div className="mt-3" aria-label="تاريخ الاستلام">
-        <p className={`mb-1.5 ${"text-[12px] font-semibold text-[#493a34]"}`}>
+        <p className="mb-1.5 text-[12px] font-semibold text-[#493a34]">
           اختار تاريخ الاستلام
         </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -76,11 +77,12 @@ export function OrderModeSelector({
               aria-pressed={activePreorderDate?.value === option.value}
               onClick={() => setPreorderDate(option.value)}
               title={option.displayLabel}
-              className={`min-h-9 rounded-md border px-3 text-[12px] font-semibold transition-colors ${
+              className={cn(
+                "min-h-9 rounded-md border px-3 text-[12px] font-semibold transition-colors",
                 activePreorderDate?.value === option.value
                   ? "border-brand bg-brand text-white"
-                  : "border-line bg-white text-warm hover:bg-brand-light"
-              }`}
+                  : "border-line bg-white text-warm hover:bg-brand-light",
+              )}
             >
               {option.displayLabel}
             </button>
@@ -91,7 +93,10 @@ export function OrderModeSelector({
 
   return (
     <section
-      className={`rounded-xl border border-line bg-white p-4 sm:p-5 ${className}`}
+      className={cn(
+        "rounded-xl border border-line bg-white p-4 sm:p-5",
+        className,
+      )}
     >
       <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
       <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
@@ -108,11 +113,12 @@ export function OrderModeSelector({
               disabled={!hasHydrated}
               aria-pressed={selected}
               onClick={() => choose(option)}
-              className={`flex flex-col items-start gap-1 rounded-lg border p-4 text-right transition-colors disabled:opacity-60 ${
+              className={cn(
+                "flex flex-col items-start gap-1 rounded-lg border p-4 text-right transition-colors disabled:opacity-60",
                 selected
                   ? "border-brand bg-brand-light"
-                  : "border-line bg-white hover:border-brand-accent"
-              }`}
+                  : "border-line bg-white hover:border-brand-accent",
+              )}
             >
               <span className="flex items-center gap-2 text-[15px] font-bold text-brand">
                 <Icon className="size-5" aria-hidden="true" />

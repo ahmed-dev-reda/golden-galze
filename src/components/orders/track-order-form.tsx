@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Copy, Loader2 } from "lucide-react";
 import { trackGuestOrder, type TrackOrderResult } from "@/app/actions/orders";
 import { formatPrice, productName } from "@/lib/settings/format";
+import { cn } from "@/lib/utils";
 
 const fieldClass =
   "min-h-[43px] w-full rounded-md border border-field-line bg-white px-3 py-2";
@@ -45,16 +46,18 @@ function TrackingTimeline({ status }: { status: string }) {
       {trackingSteps.map((step, index) => (
         <li
           key={step}
-          className={`flex items-center gap-2 text-[13px] ${
-            index <= currentIndex ? "font-semibold text-brand" : "text-muted"
-          }`}
+          className={cn(
+            "flex items-center gap-2 text-[13px]",
+            index <= currentIndex ? "font-semibold text-brand" : "text-muted",
+          )}
         >
           <span
-            className={`grid size-5 shrink-0 place-items-center rounded-full border text-[10px] ${
+            className={cn(
+              "grid size-5 shrink-0 place-items-center rounded-full border text-[10px]",
               index <= currentIndex
                 ? "border-brand bg-brand text-white"
-                : "border-field-line bg-white"
-            }`}
+                : "border-field-line bg-white",
+            )}
             aria-hidden="true"
           >
             {index + 1}

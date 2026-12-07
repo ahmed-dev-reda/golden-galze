@@ -1,11 +1,7 @@
-function Skeleton({
-  className = "",
-}: {
-  className?: string;
-}) {
-  return (
-    <div className={`animate-pulse rounded-md bg-[#eee5df] ${className}`} />
-  );
+import { cn } from "@/lib/utils";
+
+function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-md bg-[#eee5df]", className)} />;
 }
 
 function CartItemSkeleton() {

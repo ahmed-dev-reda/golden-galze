@@ -1,10 +1,9 @@
 import { ProductGridSkeleton } from "@/components/products/product-skeleton-grid";
 import { OrderModeSkeleton } from "@/components/welcome/order-mode-skeleton";
+import { cn } from "@/lib/utils";
 
-function Skeleton({ className = "" }: { className?: string }) {
-  return (
-    <div className={`animate-pulse rounded-md bg-[#eee5df] ${className}`} />
-  );
+function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("animate-pulse rounded-md bg-[#eee5df]", className)} />;
 }
 
 /** Full home-page placeholder: hero, order mode, section header, products. */

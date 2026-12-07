@@ -12,6 +12,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { UploadCloud } from "lucide-react";
 import { safeInstapayPaymentLink } from "@/lib/settings/instapay";
 import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
+import { cn } from "@/lib/utils";
 import {
   getPaymentProofFileError,
   PAYMENT_PROOF_ACCEPT,
@@ -144,7 +145,7 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
   return (
     <>
       <fieldset className="m-0 border-0 p-0 sm:col-span-2">
-        <legend className={`mb-2 ${labelClass}`}>طريقة الدفع</legend>
+        <legend className={cn("mb-2", labelClass)}>طريقة الدفع</legend>
         <div className="grid gap-2">
           {settings.cashOnDeliveryEnabled && (
             <label className="flex min-h-11 items-center gap-2 rounded-md border border-line p-2.5">
@@ -169,7 +170,7 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
           )}
         </div>
         {errors.paymentMethod && (
-          <p className={`m-0 mt-2 ${fieldErrorClass}`} role="alert">
+          <p className={cn("m-0 mt-2", fieldErrorClass)} role="alert">
             {errors.paymentMethod.message}
           </p>
         )}
@@ -235,9 +236,10 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
           <button
             type="button"
             onClick={() => paymentProofInputRef.current?.click()}
-            className={`group relative flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-[#faf6f2] transition-all hover:border-brand hover:bg-brand-light/30 ${
-              errors.paymentProof ? "border-[#9b2939]" : "border-[#d8c5b8]"
-            }`}
+            className={cn(
+              "group relative flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-[#faf6f2] transition-all hover:border-brand hover:bg-brand-light/30",
+              errors.paymentProof ? "border-[#9b2939]" : "border-[#d8c5b8]",
+            )}
             aria-label={
               paymentProof
                 ? "تغيير صورة إثبات التحويل"
