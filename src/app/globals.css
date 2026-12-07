@@ -51,6 +51,15 @@
   }
 }
 
+/* Motion sets the hidden state inline, so this keeps reveal animations from
+   hiding or moving content when the user asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 @theme inline {
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);

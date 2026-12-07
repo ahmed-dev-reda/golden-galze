@@ -7,6 +7,7 @@ import { HeartIcon } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildItemListJsonLd } from "@/lib/seo/structured-data";
 import { SITE_URL } from "@/lib/seo/site";
+import { Reveal } from "../motion/reveal";
 
 type DonutRow = {
   id: string;
@@ -99,7 +100,13 @@ export async function ProductGrid({
       />
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 lg:gap-5">
         {donuts.map((donut, index) => (
-          <ProductCard key={donut.id} donut={donut} index={index} />
+          <Reveal
+            key={donut.id}
+            delay={Math.min(index, 8) * 0.05}
+            className="flex min-w-0"
+          >
+            <ProductCard donut={donut} index={index} />
+          </Reveal>
         ))}
       </div>
     </>

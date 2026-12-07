@@ -320,7 +320,7 @@ export function CheckoutForm({
           </p>
         )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)]">
+        <div className="space-y-4">
           <CheckoutOrderSummary
             items={items}
             hasHydrated={hasHydrated}

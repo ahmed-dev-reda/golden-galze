@@ -10,7 +10,7 @@ import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
 import { ProductDetailsModal } from "./product-details-modal";
 
 const cardClass =
-  "group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/3 duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(52,37,31,0.07),0_20px_38px_-18px_rgba(52,37,31,0.45)] transition-all";
+  "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_2px_rgba(52,37,31,0.05),0_10px_26px_-18px_rgba(52,37,31,0.4)] ring-1 ring-black/3 duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(52,37,31,0.07),0_20px_38px_-18px_rgba(52,37,31,0.45)] transition-all";
 
 const actionsClass =
   "absolute bottom-3 right-3 flex items-center gap-2 transition-[opacity,transform] duration-300 ease-out pointer-fine:pointer-events-none pointer-fine:translate-y-1 pointer-fine:opacity-0 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100";

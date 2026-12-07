@@ -14,6 +14,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { buildWebsiteJsonLd } from "@/lib/seo/structured-data";
 import { buildPageMetadata } from "@/lib/seo/seo";
 import Hero from "@/components/welcome/hero";
+import { Reveal } from "@/components/motion/reveal";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "جولدن جليز دونات | دونات محشي وميني دونات طازة",
@@ -51,7 +52,7 @@ async function HomeContent() {
         className="mx-auto w-[calc(100%-2rem)] max-w-6xl pb-7 pt-7 sm:pb-9 sm:pt-[37px]"
         id="donuts"
       >
-        <div className="mb-4 flex flex-col items-start gap-1 sm:mb-[22px] sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+        <Reveal className="mb-4 flex flex-col items-start gap-1 sm:mb-[22px] sm:flex-row sm:items-end sm:justify-between sm:gap-5">
           <div>
             <p className="m-0 text-[13px] font-semibold text-brand">
               اختار اللي بتحبه
@@ -61,18 +62,20 @@ async function HomeContent() {
             </h2>
           </div>
           <p className="m-0 text-sm text-muted">كل قطعة بتتعمل طازة علشانك.</p>
-        </div>
+        </Reveal>
         <Suspense fallback={<ProductGridSkeleton />}>
           <ProductGrid listName="الدونات بتاعتنا" limit={10} />
         </Suspense>
         <div className="mt-6 flex justify-center">
-          <Link
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 font-semibold text-white transition-colors hover:bg-brand-hover"
-            href="/filled-donuts"
-          >
-            شوف كل الدوناتس
-            <ArrowLeft className="size-4" aria-hidden="true" />
-          </Link>
+          <Reveal delay={0.1}>
+            <Link
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 font-semibold text-white transition-colors hover:bg-brand-hover"
+              href="/filled-donuts"
+            >
+              شوف كل الدوناتس
+              <ArrowLeft className="size-4" aria-hidden="true" />
+            </Link>
+          </Reveal>
         </div>
       </section>
     </main>
