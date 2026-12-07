@@ -101,8 +101,7 @@ export function LocationPicker({
         // The dialog animates in; recalculate once it is visible.
         window.setTimeout(() => map?.invalidateSize(), 80);
         setIsReady(true);
-      } catch (error) {
-        console.error("Unable to load the map.", error);
+      } catch {
         if (!cancelled) {
           setLoadError(
             "تعذر تحميل الخريطة. تأكد من اتصال الإنترنت وحاول مرة أخرى.",

@@ -58,11 +58,6 @@ function inline(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-/** Prevents the bot token from leaking through logs or error messages. */
-function redactToken(value: string, token: string): string {
-  return value.replaceAll(token, "[redacted]");
-}
-
 function paymentLabel(method: string): string {
   if (method === "cash") return "الدفع عند الاستلام";
   if (method === "instapay") return "إنستاباي";
@@ -183,8 +178,8 @@ export function buildTelegramPhotoCaption(
 }
 
 /**
- * Sends one admin notification. It never throws: failures are logged without
- * the bot token so the caller can safely ignore the result.
+ * Sends one admin notification. It never throws: failures are ignored so the
+ * caller can safely continue with the order result.
  *
  * When a payment proof is provided the photo is uploaded with `sendPhoto`
  * (multipart/form-data); otherwise the existing text message is sent.
@@ -197,9 +192,6 @@ export async function sendTelegramOrderNotification(
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
   if (!token || !chatId) {
-    console.error(
-      "Telegram notification skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing.",
-    );
     return;
   }
 
@@ -207,8 +199,6 @@ export async function sendTelegramOrderNotification(
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    let response: Response;
-
     if (paymentProof) {
       const form = new FormData();
       form.append("chat_id", chatId);
@@ -221,56 +211,26 @@ export async function sendTelegramOrderNotification(
       );
 
       // Do not set Content-Type manually: fetch adds the multipart boundary.
-      response = await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendPhoto`, {
+      await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendPhoto`, {
         method: "POST",
         body: form,
         signal: controller.signal,
       });
     } else {
-      response = await fetch(
-        `${TELEGRAM_API_BASE}/bot${token}/sendMessage`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: buildTelegramOrderMessage(order),
-            parse_mode: "HTML",
-            disable_web_page_preview: true,
-          }),
-          signal: controller.signal,
-        },
-      );
-    }
-
-    if (!response.ok) {
-      // The request URL contains the token, so only the status and a sanitized
-      // description are logged.
-      let description = "";
-      try {
-        const body = (await response.json()) as { description?: unknown };
-        if (typeof body.description === "string") {
-          description = redactToken(body.description.slice(0, 200), token);
-        }
-      } catch {
-        // Ignore an unreadable error body.
-      }
-      console.error("Telegram notification failed.", {
-        status: response.status,
-        description,
+      await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: buildTelegramOrderMessage(order),
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+        signal: controller.signal,
       });
     }
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      console.error("Telegram notification timed out.");
-    } else {
-      const message =
-        error instanceof Error ? error.message : "Unknown error";
-      console.error(
-        "Telegram notification request failed.",
-        redactToken(message, token),
-      );
-    }
+  } catch {
+    // Ignore notification failures so they never affect checkout.
   } finally {
     clearTimeout(timeout);
   }

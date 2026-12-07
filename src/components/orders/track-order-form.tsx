@@ -93,8 +93,7 @@ export function TrackOrderForm() {
     try {
       const response = await trackGuestOrder(data);
       setResult(response);
-    } catch (error) {
-      console.error("Order tracking request failed.", error);
+    } catch {
       setResult({
         ok: false,
         message: "تعذر الاتصال بالخادم. حاول مرة أخرى بعد قليل.",

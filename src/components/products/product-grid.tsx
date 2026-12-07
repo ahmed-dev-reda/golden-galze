@@ -65,7 +65,6 @@ export async function ProductGrid({
 
   const { data, error } = await query;
   if (error) {
-    console.error("Unable to load available donuts.", error);
     throw new Error("تعذر تحميل الدونات. حاول مرة تانية بعد شوية.");
   }
 

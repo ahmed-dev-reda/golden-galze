@@ -170,8 +170,7 @@ export function OrderConfirmation({
     try {
       const parsed = parseSummary(JSON.parse(savedSummary) as unknown);
       return parsed?.orderId === orderId ? parsed : null;
-    } catch (error) {
-      console.error("Unable to read the order confirmation summary.", error);
+    } catch {
       return null;
     }
   }, [orderId, savedSummary]);

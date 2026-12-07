@@ -492,7 +492,6 @@ export async function createOrder(
       );
 
     if (stockError) {
-      console.error("Unable to verify today's stock.", stockError.message);
       return { ok: false, message: "تعذر التحقق من الكمية المتاحة اليوم." };
     }
 
@@ -569,7 +568,6 @@ export async function createOrder(
   ) {
     // A null/empty result means the database function did not return the
     // confirmation payload (for example, a STABLE stub returning no rows).
-    console.error("Guest order RPC returned an invalid response.", data, error);
     return {
       ok: false,
       message: "تم إرسال الطلب لكن تعذر قراءة بيانات التأكيد.",
@@ -641,10 +639,6 @@ export async function trackGuestOrder(
   });
 
   if (error) {
-    console.error("Guest order tracking failed.", {
-      code: error.code,
-      message: error.message,
-    });
     return { ok: false, message: "تعذر جلب حالة الطلب الآن. حاول مرة أخرى." };
   }
 

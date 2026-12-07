@@ -211,8 +211,7 @@ export const useCartStore = create<CartStore>()(
           items: readPersistedItems(persisted.items, mode),
         };
       },
-      onRehydrateStorage: () => (state, error) => {
-        if (error) console.error("Unable to restore the saved cart.", error);
+      onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },
     },

@@ -264,11 +264,8 @@ export function CheckoutForm({
 
       try {
         sessionStorage.setItem(confirmationStorageKey, JSON.stringify(summary));
-      } catch (storageError) {
-        console.error(
-          "Unable to save the order confirmation summary.",
-          storageError,
-        );
+      } catch {
+        // Ignore storage failures; the confirmation page can use the server data.
       }
 
       clearCart();
@@ -276,8 +273,7 @@ export function CheckoutForm({
       router.push(
         `/order-confirmation?orderId=${encodeURIComponent(completedOrder.orderId)}&orderNumber=${encodeURIComponent(completedOrder.orderNumber)}`,
       );
-    } catch (error) {
-      console.error("Checkout submission failed.", error);
+    } catch {
       setSubmitError(
         "تعذر الاتصال بالخادم. لم نتمكن من تأكيد الطلب، حاول مرة أخرى.",
       );

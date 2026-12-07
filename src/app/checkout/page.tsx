@@ -29,10 +29,6 @@ async function CheckoutContent() {
   const { data, error } = await supabase.rpc("get_storefront_settings");
 
   if (error) {
-    console.error("Unable to load checkout settings.", {
-      code: error.code,
-      message: error.message,
-    });
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
         <p
@@ -47,7 +43,6 @@ async function CheckoutContent() {
 
   const settings = parseStorefrontSettings(data);
   if (!settings) {
-    console.error("Storefront settings returned an unexpected response.");
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
         <p
