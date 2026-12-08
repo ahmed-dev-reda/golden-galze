@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Check, Eye, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, Eye, Minus, Plus } from "lucide-react";
 import { formatPrice } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -17,9 +17,6 @@ const actionsClass =
 
 const actionButtonClass =
   "flex size-10 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(52,37,31,0.22)] ring-1 ring-black/10 transition-colors duration-200 hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-ink";
-
-const stepperClass =
-  "mt-2.5 flex w-full max-w-[136px] items-center justify-between rounded-full border border-line bg-white px-1";
 
 const stepperButtonClass =
   "flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
@@ -72,7 +69,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
   }
 
   function handleAddToCart() {
-    if (!hasHydrated || soldOut) return;
+    if (!hasHydrated || soldOut || isAdded) return;
 
     setIsAdded(true);
     addItem(
@@ -128,26 +125,6 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             >
               <Eye className="size-[18px]" aria-hidden="true" />
             </button>
-
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={!hasHydrated || soldOut}
-              className={actionButtonClass}
-              aria-label={
-                soldOut
-                  ? "نفدت الكمية"
-                  : isAdded
-                    ? "تمت الإضافة إلى السلة"
-                    : "أضف إلى السلة"
-              }
-            >
-              {isAdded ? (
-                <Check className="size-[18px]" aria-hidden="true" />
-              ) : (
-                <ShoppingCart className="size-[18px]" aria-hidden="true" />
-              )}
-            </button>
           </div>
         </div>
 
@@ -174,7 +151,10 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             {stockLabel}
           </p>
 
-          <div className={stepperClass} aria-label="اختار الكمية">
+          <div
+            className="mt-2.5 flex w-full max-w-[136px] items-center justify-between rounded-full border border-line bg-white px-1"
+            aria-label="اختار الكمية"
+          >
             <button
               type="button"
               onClick={decreaseQuantity}
@@ -202,6 +182,31 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
               <Plus className="size-3.5" aria-hidden="true" />
             </button>
           </div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!hasHydrated || soldOut}
+            className={cn(
+              "max-w-[136px] block bg-brand px-3 py-1.5 text-sm font-semibold text-white",
+              "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand ",
+              "transition-colors duration-200 hover:bg-brand-dark w-full rounded-full mt-2.5",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+              isAdded ? "cursor-default" : "cursor-pointer",
+            )}
+            aria-label={
+              soldOut
+                ? "نفدت الكمية"
+                : isAdded
+                  ? "تمت الإضافة إلى السلة"
+                  : "أضف إلى السلة"
+            }
+          >
+            {isAdded ? (
+              <Check className="size-[18px] mx-auto" aria-hidden="true" />
+            ) : (
+              " اضافة الى السلة"
+            )}
+          </button>
         </div>
       </article>
 

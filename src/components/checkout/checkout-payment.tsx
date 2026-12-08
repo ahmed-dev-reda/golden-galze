@@ -201,7 +201,7 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
             <button
               type="button"
               onClick={handleInstapayCopy}
-              className="mt-2 inline-block rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
+              className="mt-2 block rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
             >
               {instapayCopied ? "تم نسخ الرابط" : "نسخ رابط انستاباي"}
             </button>

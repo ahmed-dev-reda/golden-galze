@@ -152,26 +152,26 @@ export function buildTelegramPhotoCaption(
   for (;;) {
     const lines = [
       "🍩 <b>New order</b>",
-      `🧾 Order number: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
-      `👤 Name: ${escapeHtml(inline(order.customerName))}`,
-      `📞 Phone: ${escapeHtml(inline(order.phone))}`,
-      `📍 Area: ${escapeHtml(inline(order.city))}`,
+      `🧾 رقم الطلب: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
+      `👤 الاسم: ${escapeHtml(inline(order.customerName))}`,
+      `📞 رقم التليفون: ${escapeHtml(inline(order.phone))}`,
+      `📍 المنطقة: ${escapeHtml(inline(order.city))}`,
     ];
     if (address) {
-      lines.push(`🏠 Address: ${escapeHtml(truncate(address, addressLimit))}`);
+      lines.push(`🏠 العنوان: ${escapeHtml(truncate(address, addressLimit))}`);
     }
     if (locationUrl) {
       lines.push(`🗺️ ${escapeHtml(locationUrl)}`);
     }
     if (items) {
-      lines.push(`🍩 Items: ${escapeHtml(truncate(items, itemsLimit))}`);
+      lines.push(`🍩 التفاصيل: ${escapeHtml(truncate(items, itemsLimit))}`);
     }
     lines.push(
-      `💰 Subtotal: ${formatPriceEn(order.subtotal)}`,
-      `🛵 Delivery: ${formatPriceEn(order.deliveryFee)}`,
-      `✅ Total: <b>${formatPriceEn(order.total)}</b>`,
-      `💳 Payment method: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
-      `📅 Delivery date: ${escapeHtml(deliveryDateLabel(order.deliveryDate))}`,
+      `💰 المجموع الفرعي: ${formatPriceEn(order.subtotal)}`,
+      `🛵 رسوم التوصيل: ${formatPriceEn(order.deliveryFee)}`,
+      `✅ الإجمالي: <b>${formatPriceEn(order.total)}</b>`,
+      `💳 طريقة الدفع: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
+      `📅 موعد التوصيل: ${escapeHtml(deliveryDateLabel(order.deliveryDate))}`,
     );
 
     const caption = lines.join("\n");
