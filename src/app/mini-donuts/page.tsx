@@ -15,7 +15,7 @@ export default function MiniDonutsPage() {
     <CategoryPage
       category={DONUT_CATEGORIES.mini}
       title="الميني دونات"
-      description="لو محتار تختار ايه، الميني دونات هو الحل! اختار من تشكيلتنا المتنوعة واستمتع بأحلى طعم"
+      description="لو محتار تختار ايه يبقى الميني دونات هو الحل!"
       path="/mini-donuts"
     />
   );

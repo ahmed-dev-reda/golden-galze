@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Check, Minus, Plus, ShoppingCart, X } from "lucide-react";
-import { formatPrice } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +128,7 @@ export function ProductDetailsModal({
           </h2>
 
           <span className="mt-1 text-base font-bold text-brand">
-            {formatPrice(donut.price)}
+            {donut.price} ج.م
           </span>
 
           <p

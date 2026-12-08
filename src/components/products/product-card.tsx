@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, Eye, Minus, Plus } from "lucide-react";
-import { formatPrice } from "@/lib/settings/format";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
@@ -138,7 +137,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
           </h3>
 
           <span className="mt-1 text-sm font-bold text-brand">
-            {formatPrice(donut.price)}
+            {donut.price} ج.م
           </span>
 
           <p

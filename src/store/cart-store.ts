@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { isOrderMode, type OrderMode } from "@/lib/order/order-mode";
 
-export const MAX_CART_QUANTITY = 50;
+export const MAX_CART_QUANTITY = 200;
 
 export type CartItem = {
   id: string;
@@ -39,7 +39,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function validQuantity(value: number, limit = MAX_CART_QUANTITY): number | null {
+function validQuantity(
+  value: number,
+  limit = MAX_CART_QUANTITY,
+): number | null {
   if (!Number.isFinite(value) || value < 1) return null;
   return Math.min(limit, Math.floor(value));
 }
@@ -48,7 +51,6 @@ function readStockLimit(value: unknown, mode: OrderMode): number | null {
   if (mode !== "today") return null;
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   return Math.max(0, Math.floor(value));
-
 }
 
 function readPersistedItems(value: unknown, mode: OrderMode): CartItem[] {
@@ -93,7 +95,9 @@ function readPersistedItems(value: unknown, mode: OrderMode): CartItem[] {
   }
 
   return [...items.values()].filter(
-    (item) => item.quantity > 0 && (item.stockLimit === null || item.quantity <= item.stockLimit),
+    (item) =>
+      item.quantity > 0 &&
+      (item.stockLimit === null || item.quantity <= item.stockLimit),
   );
 }
 
@@ -119,7 +123,9 @@ export const useCartStore = create<CartStore>()(
         }
 
         set((state) => {
-          const existing = state.items.find((cartItem) => cartItem.id === item.id);
+          const existing = state.items.find(
+            (cartItem) => cartItem.id === item.id,
+          );
           if (existing) {
             const max = existing.stockLimit ?? MAX_CART_QUANTITY;
             return {
@@ -135,7 +141,9 @@ export const useCartStore = create<CartStore>()(
             };
           }
 
-          return { items: [...state.items, { ...item, stockLimit, quantity: count }] };
+          return {
+            items: [...state.items, { ...item, stockLimit, quantity: count }],
+          };
         });
       },
 
@@ -148,7 +156,10 @@ export const useCartStore = create<CartStore>()(
         set((state) => ({
           items: state.items.map((item) => {
             if (item.id !== id) return item;
-            const limit = state.mode === "today" ? item.stockLimit ?? 0 : MAX_CART_QUANTITY;
+            const limit =
+              state.mode === "today"
+                ? (item.stockLimit ?? 0)
+                : MAX_CART_QUANTITY;
             return { ...item, quantity: Math.min(limit, item.quantity + 1) };
           }),
         })),
@@ -166,7 +177,10 @@ export const useCartStore = create<CartStore>()(
         set((state) => ({
           items: state.items.map((item) => {
             if (item.id !== id) return item;
-            const limit = state.mode === "today" ? item.stockLimit ?? 0 : MAX_CART_QUANTITY;
+            const limit =
+              state.mode === "today"
+                ? (item.stockLimit ?? 0)
+                : MAX_CART_QUANTITY;
             const count = validQuantity(quantity, limit);
             return count === null ? item : { ...item, quantity: count };
           }),

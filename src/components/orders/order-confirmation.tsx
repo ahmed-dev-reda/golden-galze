@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
-import { formatPrice } from "@/lib/settings/format";
 import { buildWhatsAppUrl } from "@/lib/utils";
 import { motion } from "motion/react";
 import { Reveal } from "@/components/motion/reveal";
@@ -324,11 +323,11 @@ export function OrderConfirmation({
                       {item.name}
                     </p>
                     <p className="m-0 mt-0.5 text-xs text-muted">
-                      {item.quantity} × {formatPrice(item.unitPrice)}
+                      {item.quantity} × {item.unitPrice} ج.م
                     </p>
                   </div>
                   <span className="text-sm font-bold">
-                    {formatPrice(item.unitPrice * item.quantity)}
+                    {item.unitPrice * item.quantity} ج.م
                   </span>
                 </li>
               ))}
@@ -340,15 +339,15 @@ export function OrderConfirmation({
           <div className="mb-5 space-y-2 border-y border-line py-4 text-sm">
             <div className="flex justify-between gap-3">
               <span>المنتجات</span>
-              <span>{formatPrice(summary.subtotal)}</span>
+              <span>{summary.subtotal} ج.م</span>
             </div>
             <div className="flex justify-between gap-3">
               <span>التوصيل</span>
-              <span>{formatPrice(summary.deliveryFee)}</span>
+              <span>{summary.deliveryFee} ج.م</span>
             </div>
             <div className="flex justify-between gap-3 text-base font-bold">
               <span>الإجمالي</span>
-              <span>{formatPrice(summary.total)}</span>
+              <span>{summary.total} ج.م</span>
             </div>
             <p className="mb-0 pt-1 text-muted">
               طريقة الدفع:{" "}

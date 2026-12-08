@@ -77,7 +77,7 @@ async function CategoryContent({
           <h1 className="mb-1 mt-1 text-[26px] font-bold sm:text-[29px]">
             {title}
           </h1>
-          <p className="m-0 text-sm text-muted">{description}</p>
+          <p className="m-0 text-brand/90">{description}</p>
         </header>
       </Reveal>
       <OrderModeSelector

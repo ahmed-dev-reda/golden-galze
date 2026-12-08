@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatPrice } from "@/lib/settings/format";
 import type { CartItem } from "@/store/cart-store";
 import { CheckoutCollapsibleCard } from "./checkout-collapsible-card";
 
@@ -55,7 +54,7 @@ export function CheckoutOrderSummary({
                     {item.name} × {item.quantity}
                   </span>
                   <span className="shrink-0">
-                    {formatPrice(item.price * item.quantity)}
+                    {item.price * item.quantity} ج.م
                   </span>
                 </div>
               </li>
@@ -63,15 +62,15 @@ export function CheckoutOrderSummary({
           </ul>
           <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-sm">
             <span>المنتجات</span>
-            <span>{formatPrice(subtotal)}</span>
+            <span>{subtotal} ج.م</span>
           </div>
           <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-sm">
             <span>التوصيل</span>
-            <span>{city ? formatPrice(deliveryFee) : "—"}</span>
+            <span>{city ? `${deliveryFee} ج.م` : "—"}</span>
           </div>
           <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold">
             <span>الإجمالي</span>
-            <span>{formatPrice(total)}</span>
+            <span>{total} ج.م</span>
           </div>
         </>
       )}

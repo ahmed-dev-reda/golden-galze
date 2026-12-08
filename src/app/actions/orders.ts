@@ -54,24 +54,6 @@ export type CreateOrderResult =
       message: string;
     };
 
-export type TrackedOrder = {
-  orderId: string;
-  status: string;
-  total: number;
-  paymentMethod: string;
-  paymentProof: boolean;
-  createdAt: string;
-  items: Array<{
-    name: string;
-    quantity: number;
-    unitPrice: number;
-  }>;
-};
-
-export type TrackOrderResult =
-  | { ok: true; order: TrackedOrder }
-  | { ok: false; message: string };
-
 type OrderItemInput = {
   id: string;
   quantity: number;
@@ -266,65 +248,6 @@ function mapCreateError(message: string): string {
     return "رابط الموقع غير صالح. أعد تحديد موقعك وحاول مرة أخرى.";
   }
   return "تعذر تسجيل الطلب. حاول مرة أخرى.";
-}
-
-function parseTrackedOrder(value: unknown): TrackedOrder | null {
-  const row = rpcRow(value);
-  if (!row) return null;
-
-  const {
-    order_id,
-    status,
-    total,
-    payment_method,
-    payment_proof,
-    created_at,
-    items,
-  } = row;
-  const parsedTotal = amount(total);
-  if (
-    typeof order_id !== "string" ||
-    !uuidPattern.test(order_id) ||
-    typeof status !== "string" ||
-    parsedTotal === null ||
-    typeof payment_method !== "string" ||
-    typeof payment_proof !== "boolean" ||
-    typeof created_at !== "string" ||
-    !Array.isArray(items)
-  ) {
-    return null;
-  }
-
-  const parsedItems: TrackedOrder["items"] = [];
-  for (const item of items) {
-    if (!isRecord(item)) return null;
-    const unitPrice = amount(item.unitPrice);
-    if (
-      typeof item.name !== "string" ||
-      unitPrice === null ||
-      typeof item.quantity !== "number" ||
-      !Number.isFinite(item.quantity) ||
-      !Number.isInteger(item.quantity) ||
-      item.quantity < 1
-    ) {
-      return null;
-    }
-    parsedItems.push({
-      name: item.name,
-      quantity: item.quantity,
-      unitPrice,
-    });
-  }
-
-  return {
-    orderId: order_id,
-    status,
-    total: parsedTotal,
-    paymentMethod: payment_method,
-    paymentProof: payment_proof,
-    createdAt: created_at,
-    items: parsedItems,
-  };
 }
 
 export async function createOrder(
@@ -598,6 +521,7 @@ export async function createOrder(
         total,
         paymentMethod,
         deliveryDate,
+        orderMode: isSameDayDelivery ? "today" : "preorder",
         locationUrl: customerLocationUrl,
       },
       paymentProof,
@@ -614,43 +538,4 @@ export async function createOrder(
     paymentMethod,
     proofUploaded: Boolean(paymentProof),
   };
-}
-
-export async function trackGuestOrder(
-  formData: FormData,
-): Promise<TrackOrderResult> {
-  const orderId = field(formData, "orderId");
-  const phone = field(formData, "phone");
-  const normalizedPhone = phone ? normalizePhone(phone) : "";
-
-  if (
-    !orderId ||
-    !uuidPattern.test(orderId) ||
-    !phonePattern.test(normalizedPhone)
-  ) {
-    return {
-      ok: false,
-      message: "أدخل رقم الطلب ورقم الهاتف المسجل عليه الطلب بشكل صحيح.",
-    };
-  }
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("track_guest_order", {
-    p_order_id: orderId,
-    p_phone: normalizedPhone,
-  });
-
-  if (error) {
-    return { ok: false, message: "تعذر جلب حالة الطلب الآن. حاول مرة أخرى." };
-  }
-
-  const order = parseTrackedOrder(data);
-  if (!order) {
-    return {
-      ok: false,
-      message: "لم نعثر على طلب مطابق. راجع رقم الطلب ورقم الهاتف.",
-    };
-  }
-
-  return { ok: true, order };
 }

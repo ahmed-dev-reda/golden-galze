@@ -37,7 +37,7 @@ export function arabicWeekdayLabel(value: string): string {
 }
 
 /** Arabic day and month label with Latin digits, e.g. "5 ديسمبر". */
-export function arabicDateLabel(value: string): string {
+function arabicDateLabel(value: string): string {
   const date = new Date(`${value}T12:00:00Z`);
   return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     day: "numeric",
@@ -60,12 +60,4 @@ export function buildPreorderDateOption(days: number): PreorderDateOption {
     relativeLabel,
     displayLabel,
   };
-}
-
-export function daysBetweenCairoDates(from: string, to: string): number {
-  const parse = (value: string) => {
-    const [year, month, day] = value.split("-").map(Number);
-    return Date.UTC(year, month - 1, day);
-  };
-  return Math.round((parse(to) - parse(from)) / 86400000);
 }

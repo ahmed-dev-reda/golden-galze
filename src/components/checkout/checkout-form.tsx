@@ -402,7 +402,7 @@ export function CheckoutForm({
                   </p>
                 )}
                 <button
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-30 sm:w-auto"
                   type="submit"
                   disabled={!canSubmit || isSubmitting}
                 >

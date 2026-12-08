@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { formatPrice } from "@/lib/settings/format";
 import { type PreorderDateOption } from "@/lib/order/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
@@ -130,10 +129,10 @@ export function CartPage({
                   {item.name}
                 </h2>
                 <p className="m-0 text-[13px] text-muted">
-                  سعر القطعة: {formatPrice(item.price)}
+                  سعر القطعة: {item.price} ج.م
                 </p>
                 <p className="mb-0 mt-1 text-[13px] font-semibold text-brand">
-                  الإجمالي: {formatPrice(item.price * item.quantity)}
+                  الإجمالي: {item.price * item.quantity} ج.م
                 </p>
               </div>
               <div className="col-start-2 flex items-center justify-between gap-3 sm:col-start-auto">
@@ -203,7 +202,7 @@ export function CartPage({
             aria-live="polite"
           >
             <span>المجموع الفرعي</span>
-            <span>{formatPrice(subtotal)}</span>
+            <span>{subtotal} ج.م</span>
           </div>
           <Link
             className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-hover"

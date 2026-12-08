@@ -20,7 +20,7 @@ export default function FilledDonutsPage() {
       <CategoryPage
         category={DONUT_CATEGORIES.filled}
         title="الدونات المحشية"
-        description="دونات محشي طازة بنكهات مختلفة زي اللوتس والتوت والفستق والنوتيلا. اختار نكهتك المفضلة واطلبها أونلاين."
+        description="دونات محشي طازة بنكهات مختلفة زي اللوتس والتوت."
         path="/filled-donuts"
       />
       <Reveal className="my-6 flex justify-center flex-col items-center gap-2 sm:my-10">
