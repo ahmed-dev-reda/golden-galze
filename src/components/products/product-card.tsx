@@ -128,21 +128,21 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
         </div>
 
         <div className="flex flex-1 flex-col items-center px-3 pb-3.5 pt-3 text-center">
-          <span className="text-[11px] font-medium text-muted">
+          <span className="text-[14px] font-medium text-muted">
             {donut.category}
           </span>
 
-          <h3 className="m-0 mt-1 line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-[1.3] text-ink sm:text-[15px]">
+          <h3 className="m-0 mt-1 min-h-[2.6em] font-semibold text-lg text-ink sm:text-xl">
             {donut.name}
           </h3>
 
-          <span className="mt-1 text-sm font-bold text-brand">
+          <span className="text-lg font-bold text-brand">
             {donut.price} ج.م
           </span>
 
           <p
             className={cn(
-              "m-0 mt-1 text-[11px] font-semibold",
+              "m-0 mt-1 text-[12px] font-semibold",
               soldOut ? "text-[#9b2939]" : "text-brand/80",
             )}
             aria-live="polite"

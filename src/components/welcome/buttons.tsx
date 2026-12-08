@@ -97,13 +97,10 @@ export function OrderModeSelector({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3 }}
-      className={cn(
-        "rounded-xl border border-line bg-white p-4 sm:p-5",
-        className,
-      )}
+      className={cn("rounded-xl bg-white p-4 sm:p-5 shadow", className)}
     >
-      <h2 className="mb-1 mt-0 text-[18px] font-bold">اختار طريقة الطلب</h2>
-      <p className="mb-4 mt-0 text-[13px] leading-6 text-muted">
+      <h2 className="mb-1 mt-0 text-lg font-bold">اختار طريقة الطلب</h2>
+      <p className="mb-4 mt-0 text-[15px] leading-6 text-muted">
         اختار دوناتس النهاردة أو احجز لليومين اللي بعدها.
       </p>
 
