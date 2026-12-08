@@ -132,7 +132,13 @@ export function CartPage({
                   سعر القطعة: {item.price} ج.م
                 </p>
                 <p className="mb-0 mt-1 text-[13px] font-semibold text-brand">
-                  الإجمالي: {item.price * item.quantity} ج.م
+                  الإجمالي:{" "}
+                  <span
+                    key={item.quantity}
+                    className="inline-block motion-safe:animate-[qty-pop_0.3s_ease-out]"
+                  >
+                    {item.price * item.quantity} ج.م
+                  </span>
                 </p>
               </div>
               <div className="col-start-2 flex items-center justify-between gap-3 sm:col-start-auto">
@@ -141,7 +147,7 @@ export function CartPage({
                   aria-label={`كمية ${item.name}`}
                 >
                   <button
-                    className="h-7 w-5 cursor-pointer border-0 bg-transparent text-xl text-warm disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-7 w-5 cursor-pointer border-0 bg-transparent text-xl text-warm transition-transform duration-150 active:scale-75 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 motion-reduce:active:scale-100"
                     type="button"
                     aria-label="قلل الكمية"
                     disabled={item.quantity <= 1}
@@ -149,11 +155,14 @@ export function CartPage({
                   >
                     −
                   </button>
-                  <span className="min-w-4 text-center text-[13px]">
+                  <span
+                    key={item.quantity}
+                    className="inline-block min-w-4 text-center text-[13px] motion-safe:animate-[qty-pop_0.3s_ease-out]"
+                  >
                     {item.quantity}
                   </span>
                   <button
-                    className="h-7 w-5 cursor-pointer border-0 bg-transparent text-xl text-warm disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-7 w-5 cursor-pointer border-0 bg-transparent text-xl text-warm transition-transform duration-150 active:scale-75 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 motion-reduce:active:scale-100"
                     type="button"
                     aria-label="زود الكمية"
                     disabled={
@@ -202,7 +211,12 @@ export function CartPage({
             aria-live="polite"
           >
             <span>المجموع الفرعي</span>
-            <span>{subtotal} ج.م</span>
+            <span
+              key={subtotal}
+              className="inline-block motion-safe:animate-[qty-pop_0.3s_ease-out]"
+            >
+              {subtotal} ج.م
+            </span>
           </div>
           <Link
             className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-hover"

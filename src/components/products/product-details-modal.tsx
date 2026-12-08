@@ -17,10 +17,10 @@ const closeButtonClass =
   "absolute left-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 const stepperButtonClass =
-  "flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+  "flex size-9 items-center justify-center rounded-full text-warm transition-[color,background-color,transform] duration-150 hover:bg-brand-light active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 disabled:hover:bg-transparent motion-reduce:active:scale-100";
 
 const addButtonClass =
-  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-200 hover:bg-brand-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 motion-reduce:active:scale-100";
 
 type ProductDetailsModalProps = {
   donut: Donut;
@@ -155,7 +155,10 @@ export function ProductDetailsModal({
                 <Minus className="size-4" aria-hidden="true" />
               </button>
 
-              <span className="min-w-7 text-center text-sm font-semibold tabular-nums text-ink">
+              <span
+                key={quantity}
+                className="inline-block min-w-7 text-center text-sm font-semibold tabular-nums text-ink motion-safe:animate-[qty-pop_0.3s_ease-out]"
+              >
                 {quantity}
               </span>
 
@@ -174,10 +177,16 @@ export function ProductDetailsModal({
               type="button"
               onClick={onAddToCart}
               disabled={!canAdd}
-              className={addButtonClass}
+              className={cn(
+                addButtonClass,
+                isAdded && "motion-safe:animate-[add-success_0.45s_ease-out]",
+              )}
             >
               {isAdded ? (
-                <Check className="size-4" aria-hidden="true" />
+                <Check
+                  className="size-4 motion-safe:animate-[check-in_0.3s_ease-out]"
+                  aria-hidden="true"
+                />
               ) : (
                 <ShoppingCart className="size-4" aria-hidden="true" />
               )}

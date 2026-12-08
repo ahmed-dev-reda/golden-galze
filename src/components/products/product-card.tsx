@@ -18,7 +18,7 @@ const actionButtonClass =
   "flex size-10 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(52,37,31,0.22)] ring-1 ring-black/10 transition-colors duration-200 hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-ink";
 
 const stepperButtonClass =
-  "flex size-9 items-center justify-center rounded-full text-warm transition-colors hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+  "flex size-9 items-center justify-center rounded-full text-warm transition-[color,background-color,transform] duration-150 hover:bg-brand-light active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 disabled:hover:bg-transparent motion-reduce:active:scale-100";
 
 export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
   const addItem = useCartStore((state) => state.addItem);
@@ -165,7 +165,8 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             </button>
 
             <span
-              className="min-w-5 text-center text-[13px] font-semibold tabular-nums text-ink"
+              key={quantity}
+              className="inline-block min-w-5 text-center text-[13px] font-semibold tabular-nums text-ink motion-safe:animate-[qty-pop_0.3s_ease-out]"
               aria-live="polite"
             >
               {quantity}
@@ -181,31 +182,47 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
               <Plus className="size-3.5" aria-hidden="true" />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={!hasHydrated || soldOut}
-            className={cn(
-              "max-w-[136px] block bg-brand px-3 py-1.5 text-sm font-semibold text-white",
-              "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand ",
-              "transition-colors duration-200 hover:bg-brand-dark w-full rounded-full mt-2.5",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
-              isAdded ? "cursor-default" : "cursor-pointer",
+          <div className="relative mt-2.5 w-full max-w-[136px]">
+            {isAdded && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-0 z-10 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(52,37,31,0.25)] motion-safe:animate-[add-float-up_0.7s_ease-out]"
+              >
+                +{quantity}
+              </span>
             )}
-            aria-label={
-              soldOut
-                ? "نفدت الكمية"
-                : isAdded
-                  ? "تمت الإضافة إلى السلة"
-                  : "أضف إلى السلة"
-            }
-          >
-            {isAdded ? (
-              <Check className="size-[18px] mx-auto" aria-hidden="true" />
-            ) : (
-              " اضافة الى السلة"
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!hasHydrated || soldOut}
+              className={cn(
+                "block w-full bg-brand px-3 py-1.5 text-sm font-semibold text-white",
+                "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand",
+                "transition-[transform,background-color] duration-200 hover:bg-brand-dark rounded-full",
+                "motion-safe:active:scale-95 motion-reduce:active:scale-100",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                isAdded
+                  ? "cursor-default motion-safe:animate-[add-success_0.45s_ease-out]"
+                  : "cursor-pointer",
+              )}
+              aria-label={
+                soldOut
+                  ? "نفدت الكمية"
+                  : isAdded
+                    ? "تمت الإضافة إلى السلة"
+                    : "أضف إلى السلة"
+              }
+            >
+              {isAdded ? (
+                <Check
+                  className="mx-auto size-[18px] motion-safe:animate-[check-in_0.3s_ease-out]"
+                  aria-hidden="true"
+                />
+              ) : (
+                " اضافة الى السلة"
+              )}
+            </button>
+          </div>
         </div>
       </article>
 
