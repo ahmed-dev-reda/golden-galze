@@ -21,6 +21,7 @@ import {
 } from "@/lib/order/preorder-dates";
 import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
 import { cn } from "@/lib/utils";
+import { Reveal } from "@/components/motion/reveal";
 import {
   createCheckoutSchema,
   type CheckoutFormValues,
@@ -90,8 +91,8 @@ export function CheckoutForm({
       phone: "",
       alternatePhone: "",
       city: settings.deliveryAreas[0] ?? "",
+      governorate: "الإسكندرية",
       street: "",
-      streetLabel: "",
       buildingName: "",
       apartment: "",
       floor: "",
@@ -177,16 +178,16 @@ export function CheckoutForm({
       const formData =
         form instanceof HTMLFormElement ? new FormData(form) : new FormData();
       const street = cleanAddressPart(values.street);
-      const streetLabel = cleanAddressPart(values.streetLabel);
       const buildingName = cleanAddressPart(values.buildingName);
       const apartment = cleanAddressPart(values.apartment);
       const floor = cleanAddressPart(values.floor);
       const landmark = cleanAddressPart(values.landmark);
       const cityValue = values.city.trim();
+      const governorate = values.governorate;
       const detailAddress = formatDeliveryAddress({
         area: "",
+        governorate,
         street,
-        streetLabel,
         buildingName,
         apartment,
         floor,
@@ -199,8 +200,8 @@ export function CheckoutForm({
       formData.set("phone", values.phone.trim());
       formData.set("alternatePhone", values.alternatePhone?.trim() ?? "");
       formData.set("city", cityValue);
+      formData.set("governorate", governorate);
       formData.set("street", street);
-      formData.set("streetLabel", streetLabel);
       formData.set("buildingName", buildingName);
       formData.set("apartment", apartment);
       formData.set("floor", floor);
@@ -290,10 +291,12 @@ export function CheckoutForm({
   return (
     <FormProvider {...methods}>
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-7 sm:py-10">
-        <h1 className="mb-2 text-[27px] font-bold">بيانات التوصيل والدفع</h1>
-        <p className="mb-3 text-sm leading-7 text-muted">
-          اكتب بياناتك واختار طريقة الدفع المناسبة.
-        </p>
+        <Reveal>
+          <h1 className="mb-2 text-[27px] font-bold">بيانات التوصيل والدفع</h1>
+          <p className="mb-3 text-sm leading-7 text-muted">
+            اكتب بياناتك واختار طريقة الدفع المناسبة.
+          </p>
+        </Reveal>
 
         {!settings.orderingEnabled && (
           <p
@@ -320,7 +323,7 @@ export function CheckoutForm({
           </p>
         )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.7fr)] ">
           <form
             className="rounded-[10px] border border-line bg-white p-4 sm:p-5"
             onSubmit={(event) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,9 +25,21 @@ export function CheckoutCollapsibleCard({
   const contentId = useId();
   const isSummary = variant === "summary";
   const Tag = as ?? (isSummary ? "aside" : "section");
+  const MotionTag = (
+    Tag === "aside" ? motion.aside : motion.section
+  ) as typeof motion.section;
 
   return (
-    <Tag
+    <MotionTag
+      data-reveal=""
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        duration: 0.5,
+        delay: step ? (step - 1) * 0.07 : 0.05,
+        ease: "easeOut",
+      }}
       className={cn(
         "overflow-hidden border border-line",
         isSummary ? "rounded-[10px] bg-white" : "rounded-lg bg-brand-light/40",
@@ -76,6 +89,6 @@ export function CheckoutCollapsibleCard({
           <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
         </div>
       </div>
-    </Tag>
+    </MotionTag>
   );
 }

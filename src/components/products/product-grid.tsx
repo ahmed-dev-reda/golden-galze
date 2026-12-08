@@ -7,7 +7,7 @@ import { HeartIcon } from "lucide-react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildItemListJsonLd } from "@/lib/seo/structured-data";
 import { SITE_URL } from "@/lib/seo/site";
-import { Reveal } from "../motion/reveal";
+import { Reveal } from "@/components/motion/reveal";
 
 type DonutRow = {
   id: string;
@@ -86,7 +86,7 @@ export async function ProductGrid({
 
   if (donuts.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-[#e6d9d1] px-5 py-14 text-center">
+      <Reveal className="rounded-xl border border-dashed border-[#e6d9d1] px-5 py-14 text-center">
         <HeartIcon size={20} className="w-fit mx-auto text-brand-accent" />
 
         <h3 className="mb-2 mt-2 text-lg font-semibold">
@@ -95,7 +95,7 @@ export async function ProductGrid({
         <p className="m-0 text-sm text-muted">
           تابعنا، هنضيف منتجات جديدة قريب.
         </p>
-      </div>
+      </Reveal>
     );
   }
 

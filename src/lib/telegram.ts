@@ -1,4 +1,4 @@
-import { formatPrice } from "@/lib/settings/format";
+import { formatPriceEn } from "@/lib/settings/format";
 
 /**
  * Minimal Telegram Bot API client used for admin order notifications.
@@ -59,51 +59,64 @@ function inline(value: string): string {
 }
 
 function paymentLabel(method: string): string {
-  if (method === "cash") return "الدفع عند الاستلام";
-  if (method === "instapay") return "إنستاباي";
+  if (method === "cash") return "Cash on delivery";
+  if (method === "instapay") return "InstaPay";
   return method;
+}
+
+/** "2026-12-09" -> "Wed, 9 Dec 2026"; anything else is kept as-is. */
+function deliveryDateLabel(value: string): string {
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return inline(value);
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 export function buildTelegramOrderMessage(
   order: TelegramOrderNotification,
 ): string {
   const lines: string[] = [
-    "🍩 <b>طلب جديد</b>",
-    `🧾 رقم الطلب: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
-    `👤 الاسم: ${escapeHtml(inline(order.customerName))}`,
-    `📞 الهاتف: ${escapeHtml(inline(order.phone))}`,
+    "🍩 <b>New order</b>",
+    `🧾 Order number: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
+    `👤 Name: ${escapeHtml(inline(order.customerName))}`,
+    `📞 Phone: ${escapeHtml(inline(order.phone))}`,
   ];
 
   const alternatePhone = order.alternatePhone
     ? inline(order.alternatePhone)
     : "";
   if (alternatePhone) {
-    lines.push(`📞 رقم بديل: ${escapeHtml(alternatePhone)}`);
+    lines.push(`📞 Alternate phone: ${escapeHtml(alternatePhone)}`);
   }
 
-  lines.push(`📍 المنطقة: ${escapeHtml(inline(order.city))}`);
+  lines.push(`📍 Area: ${escapeHtml(inline(order.city))}`);
   if (order.address.trim()) {
-    lines.push(`🏠 العنوان: ${escapeHtml(order.address.trim())}`);
+    lines.push(`🏠 Address: ${escapeHtml(order.address.trim())}`);
   }
   if (order.locationUrl?.trim()) {
     const url = escapeHtml(order.locationUrl.trim());
     lines.push(`🗺️ ${url}`);
   }
 
-  lines.push("", "🍩 <b>المنتجات:</b>");
+  lines.push("", "🍩 <b>Items:</b>");
   for (const item of order.items) {
     lines.push(
-      `• ${item.quantity} × ${escapeHtml(inline(item.name) || "منتج")}`,
+      `• ${item.quantity} × ${escapeHtml(inline(item.name) || "Item")}`,
     );
   }
 
   lines.push(
     "",
-    `💰 المجموع الفرعي: ${formatPrice(order.subtotal)}`,
-    `🛵 التوصيل: ${formatPrice(order.deliveryFee)}`,
-    `✅ الإجمالي: <b>${formatPrice(order.total)}</b>`,
-    `💳 طريقة الدفع: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
-    `📅 تاريخ التوصيل: ${escapeHtml(inline(order.deliveryDate))}`,
+    `💰 Subtotal: ${formatPriceEn(order.subtotal)}`,
+    `🛵 Delivery: ${formatPriceEn(order.deliveryFee)}`,
+    `✅ Total: <b>${formatPriceEn(order.total)}</b>`,
+    `💳 Payment method: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
+    `📅 Delivery date: ${escapeHtml(deliveryDateLabel(order.deliveryDate))}`,
   );
 
   return lines.join("\n");
@@ -130,35 +143,35 @@ export function buildTelegramPhotoCaption(
   const address = inline(order.address);
   const locationUrl = order.locationUrl?.trim() ?? "";
   const items = order.items
-    .map((item) => `${item.quantity}× ${inline(item.name) || "منتج"}`)
-    .join("، ");
+    .map((item) => `${item.quantity}× ${inline(item.name) || "Item"}`)
+    .join(", ");
 
   let addressLimit = 180;
   let itemsLimit = 320;
 
   for (;;) {
     const lines = [
-      "🍩 <b>طلب جديد</b>",
-      `🧾 رقم الطلب: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
-      `👤 الاسم: ${escapeHtml(inline(order.customerName))}`,
-      `📞 الهاتف: ${escapeHtml(inline(order.phone))}`,
-      `📍 المنطقة: ${escapeHtml(inline(order.city))}`,
+      "🍩 <b>New order</b>",
+      `🧾 Order number: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
+      `👤 Name: ${escapeHtml(inline(order.customerName))}`,
+      `📞 Phone: ${escapeHtml(inline(order.phone))}`,
+      `📍 Area: ${escapeHtml(inline(order.city))}`,
     ];
     if (address) {
-      lines.push(`🏠 العنوان: ${escapeHtml(truncate(address, addressLimit))}`);
+      lines.push(`🏠 Address: ${escapeHtml(truncate(address, addressLimit))}`);
     }
     if (locationUrl) {
       lines.push(`🗺️ ${escapeHtml(locationUrl)}`);
     }
     if (items) {
-      lines.push(`🍩 المنتجات: ${escapeHtml(truncate(items, itemsLimit))}`);
+      lines.push(`🍩 Items: ${escapeHtml(truncate(items, itemsLimit))}`);
     }
     lines.push(
-      `💰 المجموع الفرعي: ${formatPrice(order.subtotal)}`,
-      `🛵 التوصيل: ${formatPrice(order.deliveryFee)}`,
-      `✅ الإجمالي: <b>${formatPrice(order.total)}</b>`,
-      `💳 طريقة الدفع: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
-      `📅 تاريخ التوصيل: ${escapeHtml(inline(order.deliveryDate))}`,
+      `💰 Subtotal: ${formatPriceEn(order.subtotal)}`,
+      `🛵 Delivery: ${formatPriceEn(order.deliveryFee)}`,
+      `✅ Total: <b>${formatPriceEn(order.total)}</b>`,
+      `💳 Payment method: ${escapeHtml(paymentLabel(order.paymentMethod))}`,
+      `📅 Delivery date: ${escapeHtml(deliveryDateLabel(order.deliveryDate))}`,
     );
 
     const caption = lines.join("\n");

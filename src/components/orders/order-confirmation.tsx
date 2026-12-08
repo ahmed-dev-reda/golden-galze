@@ -6,6 +6,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
 import { formatPrice } from "@/lib/settings/format";
 import { buildWhatsAppUrl } from "@/lib/utils";
+import { motion } from "motion/react";
+import { Reveal } from "@/components/motion/reveal";
 
 type OrderSummaryItem = {
   name: string;
@@ -180,7 +182,7 @@ export function OrderConfirmation({
   if (!orderId) {
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-        <div className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
+        <Reveal className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
           <h1 className="mb-2 mt-0 text-2xl font-bold">تأكيد الطلب</h1>
           <p className="mb-5 text-muted">
             لا يوجد رقم طلب لعرضه. يمكنك العودة للمتجر أو مراسلة المتجر عبر
@@ -192,7 +194,7 @@ export function OrderConfirmation({
           >
             العودة للتسوق
           </Link>
-        </div>
+        </Reveal>
       </main>
     );
   }
@@ -213,7 +215,7 @@ export function OrderConfirmation({
   if (!summary) {
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-        <div className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
+        <Reveal className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
           <h1 className="mb-2 mt-0 text-2xl font-bold">
             بيانات التأكيد غير متاحة
           </h1>
@@ -233,20 +235,23 @@ export function OrderConfirmation({
           >
             العودة للتسوق
           </Link>
-        </div>
+        </Reveal>
       </main>
     );
   }
 
   return (
     <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-      <div className="mx-auto my-5 max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
-        <div
+      <Reveal className="mx-auto my-5 max-w-xl rounded-xl border border-line bg-white px-5 py-9 text-center">
+        <motion.div
           className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-brand-light text-3xl text-brand"
           aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.1, type: "spring", stiffness: 260, damping: 18 }}
         >
           ✓
-        </div>
+        </motion.div>
         <h1 className="mb-2 mt-0 text-2xl font-bold">تم استلام طلبك</h1>
         {summary.orderMode === "preorder" && (
           <p className="mb-3 rounded-md bg-brand-light p-3 text-sm font-semibold text-brand">
@@ -362,7 +367,7 @@ export function OrderConfirmation({
             العودة للتسوق
           </Link>
         </div>
-      </div>
+      </Reveal>
     </main>
   );
 }

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/settings/format";
 import { type PreorderDateOption } from "@/lib/order/preorder-dates";
 import { OrderModeSelector } from "@/components/welcome/buttons";
 import { CartPageSkeleton } from "@/components/cart/cart-page-skeleton";
+import { Reveal } from "@/components/motion/reveal";
 import {
   MAX_CART_QUANTITY,
   selectCartItemCount,
@@ -50,7 +51,7 @@ export function CartPage({
   if (items.length === 0) {
     return (
       <main className="mx-auto min-h-[58vh] w-[calc(100%-2rem)] max-w-5xl py-10">
-        <div className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-10 text-center">
+        <Reveal className="mx-auto max-w-xl rounded-xl border border-line bg-white px-5 py-10 text-center">
           <div
             className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-brand-light text-3xl text-brand"
             aria-hidden="true"
@@ -67,7 +68,7 @@ export function CartPage({
           >
             تسوق الدونات
           </Link>
-        </div>
+        </Reveal>
       </main>
     );
   }
@@ -81,7 +82,7 @@ export function CartPage({
         preorderDates={preorderDates}
       />
       
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="mb-1 text-[27px] font-bold">سلة المشتريات</h1>
           <p className="m-0 text-sm text-muted" aria-live="polite">
@@ -95,13 +96,15 @@ export function CartPage({
         >
           إفراغ السلة
         </button>
-      </div>
+      </Reveal>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_.8fr]">
         <div className="grid gap-3">
-          {items.map((item) => (
-            <article
+          {items.map((item, index) => (
+            <Reveal
+              as="article"
               className="grid grid-cols-[65px_minmax(0,1fr)] items-center gap-2.5 rounded-[10px] border border-line bg-white p-3 sm:grid-cols-[86px_minmax(0,1fr)_auto] sm:gap-4"
+              delay={Math.min(index, 8) * 0.04}
               key={item.id}
             >
               <div className="relative size-[65px] overflow-hidden rounded-md bg-[#f9f4f0] sm:h-[76px] sm:w-[86px]">
@@ -171,7 +174,7 @@ export function CartPage({
                   حذف
                 </button>
               </div>
-            </article>
+            </Reveal>
           ))}
           <Link
             className="inline-flex min-h-10 items-center justify-center justify-self-start rounded-lg bg-soft-surface px-4 font-semibold text-warm"
@@ -181,7 +184,11 @@ export function CartPage({
           </Link>
         </div>
 
-        <aside className="rounded-[10px] border border-line bg-white p-5">
+        <Reveal
+          as="aside"
+          delay={0.08}
+          className="rounded-[10px] border border-line bg-white p-5"
+        >
           <h2 className="mb-4 mt-0 text-[17px] font-semibold">ملخص الطلب</h2>
           <div className="my-3 flex justify-between gap-3 text-sm text-muted">
             <span>عدد القطع</span>
@@ -204,7 +211,7 @@ export function CartPage({
           >
             كمّل الطلب
           </Link>
-        </aside>
+        </Reveal>
       </div>
     </main>
   );

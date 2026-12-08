@@ -60,6 +60,14 @@
   }
 }
 
+/* Without JavaScript the reveal animation never runs, so keep content visible. */
+@media (scripting: none) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 @theme inline {
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);

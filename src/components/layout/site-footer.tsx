@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { buildWhatsAppUrl } from "@/lib/utils";
 import { parseStorefrontSettings } from "@/lib/settings/storefront-settings";
 import { createClient } from "@/utils/supabase/server";
+import { Reveal } from "@/components/motion/reveal";
 import type { CSSProperties } from "react";
 import type { IconType } from "react-icons";
 import {
@@ -115,7 +116,7 @@ export async function SiteFooter() {
   return (
     <footer className="border-t border-white/10 bg-brand">
       <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-2 gap-x-4 gap-y-6 py-7 sm:grid-cols-[2fr_1fr_1fr] sm:gap-9">
-        <div className="flex flex-col items-start gap-2 text-[13px] text-white/75">
+        <Reveal className="flex flex-col items-start gap-2 text-[13px] text-white/75">
           <h2 className="mb-1 mt-0 text-xl font-semibold text-white">
             روابط سريعة
           </h2>
@@ -132,9 +133,12 @@ export async function SiteFooter() {
           >
             الميني دونات
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <Reveal
+          delay={0.08}
+          className="flex flex-wrap items-center gap-2.5"
+        >
           {whatsappUrl && (
             <SocialButton
               platform="whatsapp"
@@ -157,7 +161,7 @@ export async function SiteFooter() {
           {!whatsappUrl && socialLinks.length === 0 && (
             <span>بيانات التواصل هتتوفر قريب.</span>
           )}
-        </div>
+        </Reveal>
       </div>
     </footer>
   );

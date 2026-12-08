@@ -10,6 +10,7 @@ import { getPreorderDateOptions } from "@/lib/order/preorder-dates-server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/structured-data";
 import { SITE_URL } from "@/lib/seo/site";
+import { Reveal } from "@/components/motion/reveal";
 
 export async function CategoryPage({
   category,
@@ -56,25 +57,29 @@ async function CategoryContent({
           { name: title, url: pageUrl },
         ])}
       />
-      <nav aria-label="مسار التنقل" className="mb-4 text-xs text-muted">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
-          <li>
-            <Link className="transition-colors hover:text-brand" href="/">
-              الرئيسية
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="font-semibold text-ink">
+      <Reveal>
+        <nav aria-label="مسار التنقل" className="mb-4 text-xs text-muted">
+          <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+            <li>
+              <Link className="transition-colors hover:text-brand" href="/">
+                الرئيسية
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-semibold text-ink">
+              {title}
+            </li>
+          </ol>
+        </nav>
+      </Reveal>
+      <Reveal delay={0.05} className="mb-6">
+        <header>
+          <h1 className="mb-1 mt-1 text-[26px] font-bold sm:text-[29px]">
             {title}
-          </li>
-        </ol>
-      </nav>
-      <header className="mb-6">
-        <h1 className="mb-1 mt-1 text-[26px] font-bold sm:text-[29px]">
-          {title}
-        </h1>
-        <p className="m-0 text-sm text-muted">{description}</p>
-      </header>
+          </h1>
+          <p className="m-0 text-sm text-muted">{description}</p>
+        </header>
+      </Reveal>
       <OrderModeSelector
         compact
         className="mb-5"

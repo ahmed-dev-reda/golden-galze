@@ -36,10 +36,10 @@ export function arabicWeekdayLabel(value: string): string {
   return ARABIC_WEEKDAYS[date.getUTCDay()];
 }
 
-/** Arabic day and month label, e.g. "٥ ديسمبر". */
+/** Arabic day and month label with Latin digits, e.g. "5 ديسمبر". */
 export function arabicDateLabel(value: string): string {
   const date = new Date(`${value}T12:00:00Z`);
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     day: "numeric",
     month: "long",
     timeZone: "UTC",

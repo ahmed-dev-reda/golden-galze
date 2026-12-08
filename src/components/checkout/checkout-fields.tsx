@@ -60,10 +60,7 @@ export function CheckoutPersonalFields() {
           </span>
         )}
       </label>
-      <label
-        className={labelWithFieldClass}
-        htmlFor="alternate-phone"
-      >
+      <label className={labelWithFieldClass} htmlFor="alternate-phone">
         رقم موبايل بديل (اختياري)
         <input
           className={fieldClass}
@@ -138,10 +135,26 @@ export function CheckoutAddressFields({
           </span>
         )}
       </label>
-      <label
-        className={wideLabelWithFieldClass}
-        htmlFor="building-name"
-      >
+      <label className={labelWithFieldClass} htmlFor="governorate">
+        المحافظة
+        <select
+          className={fieldClass}
+          id="governorate"
+          {...register("governorate")}
+          aria-invalid={Boolean(errors.governorate)}
+          aria-describedby={
+            errors.governorate ? "governorate-error" : undefined
+          }
+        >
+          <option value="الإسكندرية">الإسكندرية</option>
+        </select>
+        {errors.governorate && (
+          <span id="governorate-error" className={fieldErrorClass} role="alert">
+            {errors.governorate.message}
+          </span>
+        )}
+      </label>
+      <label className={wideLabelWithFieldClass} htmlFor="building-name">
         اسم المبنى
         <input
           className={fieldClass}
@@ -164,10 +177,7 @@ export function CheckoutAddressFields({
           </span>
         )}
       </label>
-      <label
-        className={labelWithFieldClass}
-        htmlFor="apartment"
-      >
+      <label className={labelWithFieldClass} htmlFor="apartment">
         رقم الشقة
         <input
           className={fieldClass}
@@ -185,7 +195,7 @@ export function CheckoutAddressFields({
         )}
       </label>
       <label className={labelWithFieldClass} htmlFor="floor">
-        الدور (اختياري)
+        الدور
         <input
           className={fieldClass}
           id="floor"
@@ -201,10 +211,7 @@ export function CheckoutAddressFields({
           </span>
         )}
       </label>
-      <label
-        className={wideLabelWithFieldClass}
-        htmlFor="street"
-      >
+      <label className={wideLabelWithFieldClass} htmlFor="street">
         الشارع
         <input
           className={fieldClass}
@@ -221,16 +228,13 @@ export function CheckoutAddressFields({
           </span>
         )}
       </label>
-      <label
-        className={wideLabelWithFieldClass}
-        htmlFor="landmark"
-      >
-        علامة مميزة (اختياري)
-        <input
-          className={fieldClass}
+      <label className={wideLabelWithFieldClass} htmlFor="landmark">
+        وصف العنوان بالتفصيل
+        <textarea
+          className={cn(fieldClass, "min-h-[86px]")}
           id="landmark"
           maxLength={ADDRESS_LIMITS.landmark}
-          placeholder="مثال: بجوار صيدلية العزبي"
+          placeholder="مثال : شارع أحمد عرابي متفرع من شارع مصطفى كامل بجوار مكتبة المصري"
           {...register("landmark")}
           aria-invalid={Boolean(errors.landmark)}
           aria-describedby={errors.landmark ? "landmark-error" : undefined}
@@ -241,37 +245,8 @@ export function CheckoutAddressFields({
           </span>
         )}
       </label>
-      <label
-        className={wideLabelWithFieldClass}
-        htmlFor="street-label"
-      >
-        تسمية الشارع (اختياري)
-        <input
-          className={fieldClass}
-          id="street-label"
-          maxLength={ADDRESS_LIMITS.streetLabel}
-          placeholder="مثال: شارع السوق"
-          {...register("streetLabel")}
-          aria-invalid={Boolean(errors.streetLabel)}
-          aria-describedby={
-            errors.streetLabel ? "street-label-error" : undefined
-          }
-        />
-        {errors.streetLabel && (
-          <span
-            id="street-label-error"
-            className={fieldErrorClass}
-            role="alert"
-          >
-            {errors.streetLabel.message}
-          </span>
-        )}
-      </label>
 
-      <label
-        className={wideLabelWithFieldClass}
-        htmlFor="notes"
-      >
+      <label className={wideLabelWithFieldClass} htmlFor="notes">
         ملاحظات الطلب (اختياري)
         <textarea
           className={cn(fieldClass, "min-h-[86px]")}

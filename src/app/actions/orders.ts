@@ -334,9 +334,10 @@ export async function createOrder(
   const phone = field(formData, "phone");
   const alternatePhone = field(formData, "alternatePhone") ?? "";
   const city = field(formData, "city");
+  const governorate =
+    cleanAddressPart(field(formData, "governorate")) || "الإسكندرية";
   const rawAddress = field(formData, "address");
   const street = cleanAddressPart(field(formData, "street"));
-  const streetLabel = cleanAddressPart(field(formData, "streetLabel"));
   const buildingName = cleanAddressPart(field(formData, "buildingName"));
   const apartment = cleanAddressPart(field(formData, "apartment"));
   const floor = cleanAddressPart(field(formData, "floor"));
@@ -355,8 +356,8 @@ export async function createOrder(
   const address = hasStructuredAddress
     ? formatDeliveryAddress({
         area: "",
+        governorate,
         street,
-        streetLabel,
         buildingName: resolvedBuildingName,
         apartment,
         floor,
@@ -407,8 +408,9 @@ export async function createOrder(
       resolvedBuildingName.length <= ADDRESS_LIMITS.buildingName &&
       apartment.length <= ADDRESS_LIMITS.apartment &&
       (apartment.length >= 1 || legacyBuilding !== "") &&
+      floor.length >= 1 &&
       floor.length <= ADDRESS_LIMITS.floor &&
-      streetLabel.length <= ADDRESS_LIMITS.streetLabel &&
+      landmark.length >= 1 &&
       landmark.length <= ADDRESS_LIMITS.landmark);
   const addressIsValid = hasStructuredAddress
     ? structuredAddressIsValid &&

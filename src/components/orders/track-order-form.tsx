@@ -219,7 +219,7 @@ export function TrackOrderForm() {
             تاريخ الطلب:{" "}
             {Number.isNaN(Date.parse(result.order.createdAt))
               ? "غير متاح"
-              : new Intl.DateTimeFormat("ar-EG", {
+              : new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }).format(new Date(result.order.createdAt))}

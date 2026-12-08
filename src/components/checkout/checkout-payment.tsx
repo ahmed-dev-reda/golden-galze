@@ -139,6 +139,19 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
     });
     clearErrors("paymentProof");
   }
+  function handleInstapayCopy() {
+    const instapayLink = instapayPaymentLink || INSTAPAY_WEB_URL;
+
+    if (!navigator.clipboard) return;
+
+    navigator.clipboard
+      .writeText(instapayLink)
+      .then(() => {
+        setInstapayCopied(true);
+        window.setTimeout(() => setInstapayCopied(false), 3000);
+      })
+      .catch(() => {});
+  }
 
   return (
     <>
@@ -172,30 +185,26 @@ export function CheckoutPayment({ settings }: CheckoutPaymentProps) {
 
       {settings.instapayEnabled && paymentMethod === "instapay" && (
         <div className="sm:col-span-2">
-          <p className="rounded-md bg-[#faf6f2] p-3 text-sm leading-6 text-[#493a34]">
-            حوّل على حساب InstaPay:{" "}
+          <p className="rounded-md bg-[#faf6f2] p-3 text-sm leading-6 text-[#493a34] font-medium">
+            حوّل على حساب انستاباي{" "}
             <a
               href={instapayPaymentLink || INSTAPAY_WEB_URL}
               target="_blank"
               rel="noopener noreferrer"
               dir="ltr"
               onClick={instapayPaymentLink ? undefined : handleInstapayClick}
-              className="inline-block font-semibold text-brand underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+              className="inline-block font-bold text-brand underline decoration-brand/50 underline-offset-4 hover:decoration-brand text-[16px]"
               aria-label={`فتح إنستاباي للتحويل على الرقم ${settings.instapayAccount}`}
             >
-              {settings.instapayAccount}
+              من هنا
             </a>
-            <span
-              className="mt-1 block text-[12px] text-muted"
-              role="status"
-              aria-live="polite"
+            <button
+              type="button"
+              onClick={handleInstapayCopy}
+              className="mt-2 inline-block rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
             >
-              {instapayPaymentLink
-                ? "اضغط على الرقم لفتح إنستاباي وتحويل المبلغ على الحساب مباشرة."
-                : instapayCopied
-                  ? "تم نسخ الرقم. الصقه في تطبيق إنستاباي."
-                  : "او دوس على الرقم عشان تفتح انستاباي"}
-            </span>
+              {instapayCopied ? "تم نسخ الرابط" : "نسخ رابط انستاباي"}
+            </button>
           </p>
         </div>
       )}

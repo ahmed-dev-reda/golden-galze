@@ -26,15 +26,17 @@ export const CHECKOUT_MESSAGES = {
   cityRequired: "اختار المنطقة.",
   cityInvalid: "اختار منطقة توصيل متاحة.",
   cityLength: "اسم المنطقة لازم يكون 100 حرف أو أقل.",
+  governorateRequired: "اختار المحافظة.",
   streetRequired: "اكتب اسم الشارع.",
   streetLength: "اسم الشارع لازم يكون بين حرفين و120 حرفًا.",
   buildingRequired: "اكتب اسم المبنى.",
   buildingLength: "اسم المبنى لازم يكون 80 حرفًا أو أقل.",
   apartmentRequired: "اكتب رقم الشقة.",
   apartmentLength: "رقم الشقة لازم يكون 20 حرفًا أو أقل.",
+  floorRequired: "اكتب الدور.",
   floorLength: "الدور لازم يكون 20 حرفًا أو أقل.",
-  streetLabelLength: "تسمية الشارع لازم تكون 80 حرفًا أو أقل.",
-  landmarkLength: "العلامة المميزة لازم تكون 100 حرف أو أقل.",
+  landmarkRequired: "اكتب وصف العنوان بالتفصيل.",
+  landmarkLength: "وصف العنوان لازم يكون 100 حرف أو أقل.",
   notesLength: "الملاحظات لازم تكون 500 حرف أو أقل.",
   paymentMethodInvalid: "اختار طريقة دفع صحيحة.",
   cashUnavailable: "الدفع عند الاستلام غير متاح حاليًا.",
@@ -124,6 +126,10 @@ export const checkoutSchema = z.object({
       CHECKOUT_MESSAGES.alternatePhoneInvalid,
     )
     .optional(),
+  governorate: z
+    .string()
+    .trim()
+    .min(1, CHECKOUT_MESSAGES.governorateRequired),
   city: z
     .string()
     .trim()
@@ -135,10 +141,6 @@ export const checkoutSchema = z.object({
     .min(1, CHECKOUT_MESSAGES.streetRequired)
     .min(2, CHECKOUT_MESSAGES.streetLength)
     .max(ADDRESS_LIMITS.street, CHECKOUT_MESSAGES.streetLength),
-  streetLabel: optionalText(
-    ADDRESS_LIMITS.streetLabel,
-    CHECKOUT_MESSAGES.streetLabelLength,
-  ),
   buildingName: z
     .string()
     .trim()
@@ -149,11 +151,16 @@ export const checkoutSchema = z.object({
     .trim()
     .min(1, CHECKOUT_MESSAGES.apartmentRequired)
     .max(ADDRESS_LIMITS.apartment, CHECKOUT_MESSAGES.apartmentLength),
-  floor: optionalText(ADDRESS_LIMITS.floor, CHECKOUT_MESSAGES.floorLength),
-  landmark: optionalText(
-    ADDRESS_LIMITS.landmark,
-    CHECKOUT_MESSAGES.landmarkLength,
-  ),
+  floor: z
+    .string()
+    .trim()
+    .min(1, CHECKOUT_MESSAGES.floorRequired)
+    .max(ADDRESS_LIMITS.floor, CHECKOUT_MESSAGES.floorLength),
+  landmark: z
+    .string()
+    .trim()
+    .min(1, CHECKOUT_MESSAGES.landmarkRequired)
+    .max(ADDRESS_LIMITS.landmark, CHECKOUT_MESSAGES.landmarkLength),
   notes: optionalText(500, CHECKOUT_MESSAGES.notesLength),
   paymentMethod: z.enum(["cash", "instapay"], {
     message: CHECKOUT_MESSAGES.paymentMethodInvalid,
@@ -239,12 +246,12 @@ export function createCheckoutSchema(options: CheckoutSchemaOptions) {
 
     const combinedAddress = formatDeliveryAddress({
       area: values.city,
+      governorate: values.governorate,
       street: values.street,
-      streetLabel: values.streetLabel ?? "",
       buildingName: values.buildingName,
       apartment: values.apartment,
-      floor: values.floor ?? "",
-      landmark: values.landmark ?? "",
+      floor: values.floor,
+      landmark: values.landmark,
     });
     if (combinedAddress.length > ADDRESS_LIMITS.combined) {
       ctx.addIssue({
