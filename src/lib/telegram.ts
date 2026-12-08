@@ -84,8 +84,8 @@ export function buildTelegramOrderMessage(
 ): string {
   const lines: string[] = [
     "🍩 <b>طلب جديد</b>",
+    `🕒 نوع الطلب: ${orderModeLabel(order.orderMode).toLowerCase() === "today" ? "طلب النهاردة" : "حجز لبكرة"}`,
     `🧾 رقم الطلب: <code>${escapeHtml(inline(order.orderNumber))}</code>`,
-    `🕒 نوع الطلب: ${orderModeLabel(order.orderMode)}`,
     `👤 اسم العميل: ${escapeHtml(inline(order.customerName))}`,
     `📞 رقم الهاتف: ${escapeHtml(inline(order.phone))}`,
   ];
