@@ -331,6 +331,9 @@ export function CheckoutForm({
             }}
             noValidate
           >
+            <span className="block w-fit mx-auto mb-4 text-[15px] bg-brand rounded-2xl text-white px-3 py-1.5 text-nowrap">
+              ملحوظة: احنا حاليا مبنوصلش غير لمحافظة الاسكندرية
+            </span>
             <input type="hidden" name="orderMode" value={mode} />
             <input type="hidden" {...register("deliveryDate")} />
             <input type="hidden" {...register("customerLocationUrl")} />
