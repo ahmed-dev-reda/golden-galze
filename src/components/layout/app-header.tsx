@@ -78,7 +78,12 @@ export default function AppHeader() {
                   transition={{ duration: 0.2 }}
                   className="absolute -right-1 -top-1 grid min-h-[20px] min-w-[20px] place-items-center rounded-full bg-brand-light px-1 text-[11px] font-bold text-brand"
                 >
-                  {cartItemCount}
+                  <span
+                    key={cartItemCount}
+                    className="inline-block motion-safe:animate-[cart-bump_0.35s_ease-out]"
+                  >
+                    {cartItemCount}
+                  </span>
                 </motion.span>
               )}
             </AnimatePresence>

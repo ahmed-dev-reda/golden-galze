@@ -186,7 +186,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             {isAdded && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-0 z-10 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(52,37,31,0.25)] motion-safe:animate-[add-float-up_0.7s_ease-out]"
+                className="pointer-events-none absolute left-1/2 top-0 z-10 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white shadow-[0_4px_12px_rgba(52,37,31,0.25)] motion-safe:animate-[add-float-up_0.7s_ease-out] motion-reduce:hidden"
               >
                 +{quantity}
               </span>
