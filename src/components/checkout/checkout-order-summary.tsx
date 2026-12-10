@@ -8,6 +8,7 @@ type CheckoutOrderSummaryProps = {
   hasHydrated: boolean;
   subtotal: number;
   deliveryFee: number;
+  freeDelivery?: boolean;
   city: string | undefined;
   total: number;
 };
@@ -18,6 +19,7 @@ export function CheckoutOrderSummary({
   hasHydrated,
   subtotal,
   deliveryFee,
+  freeDelivery = false,
   city,
   total,
 }: CheckoutOrderSummaryProps) {
@@ -66,7 +68,9 @@ export function CheckoutOrderSummary({
           </div>
           <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-sm">
             <span>التوصيل</span>
-            <span>{city ? `${deliveryFee} ج.م` : "—"}</span>
+            <span>
+              {!city ? "—" : freeDelivery ? "مجانًا 🎉" : `${deliveryFee} ج.م`}
+            </span>
           </div>
           <div className="my-3 flex justify-between gap-3 border-t border-line pt-3 text-base font-bold">
             <span>الإجمالي</span>

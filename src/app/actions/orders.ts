@@ -198,6 +198,15 @@ function normalizeCustomerLocationUrl(value: string): string | null {
   return `https://www.google.com/maps?q=${latitude},${longitude}`;
 }
 
+function isMissingRpc(error: { code?: string; message?: string }) {
+  const message = error.message ?? "";
+  return (
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    /could not find the function|function .* does not exist/i.test(message)
+  );
+}
+
 function mapCreateError(message: string): string {
   if (message.includes("customer_blocked")) {
     return "لا يمكن استلام الطلب لهذا الرقم لانه محظور. تواصل مع المتجر للمساعدة.";
@@ -462,10 +471,15 @@ export async function createOrder(
     p_customer_location_url: customerLocationUrl,
   };
 
-  // The location is required, so there is no legacy fallback that would save
-  // the order without it. If the deployed function is out of date, the error
-  // is surfaced instead of silently dropping the location.
-  const { data, error } = await supabase.rpc("create_guest_order", rpcArgs);
+  // The store uses the free-delivery wrapper when it exists, and falls back to
+  // the base function until the matching SQL migration has been applied.
+  let { data, error } = await supabase.rpc(
+    "create_guest_order_with_free_delivery",
+    rpcArgs,
+  );
+  if (error && isMissingRpc(error)) {
+    ({ data, error } = await supabase.rpc("create_guest_order", rpcArgs));
+  }
 
   if (error) {
     return { ok: false, message: mapCreateError(error.message) };

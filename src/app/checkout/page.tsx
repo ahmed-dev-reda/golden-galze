@@ -26,7 +26,10 @@ export default function CheckoutPage() {
 async function CheckoutContent() {
   await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_storefront_settings");
+  const [{ data, error }, thresholdResult] = await Promise.all([
+    supabase.rpc("get_storefront_settings"),
+    supabase.rpc("get_storefront_delivery_threshold"),
+  ]);
 
   if (error) {
     return (
@@ -55,11 +58,21 @@ async function CheckoutContent() {
     );
   }
 
+  const rawThreshold = thresholdResult.data;
+  const parsedThreshold =
+    rawThreshold === null || rawThreshold === undefined
+      ? 0
+      : Number(rawThreshold);
+  const freeDeliveryThreshold = Number.isFinite(parsedThreshold)
+    ? parsedThreshold
+    : 0;
+
   return (
     <CheckoutForm
       settings={settings}
       todayDate={cairoBusinessDate()}
       preorderDates={await getPreorderDateOptions()}
+      freeDeliveryThreshold={freeDeliveryThreshold}
     />
   );
 }

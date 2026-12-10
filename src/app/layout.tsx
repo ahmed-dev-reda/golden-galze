@@ -4,6 +4,7 @@ import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import AppHeader from "@/components/layout/app-header";
+import { StoreNote } from "@/components/layout/store-note";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CartHydration } from "@/components/cart/cart-hydration";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -92,6 +93,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={buildOrganizationJsonLd()} />
         <CartHydration />
         <AppHeader />
+        <Suspense fallback={null}>
+          <StoreNote />
+        </Suspense>
         <div className="flex-1">{children}</div>
         <Suspense fallback={null}>
           <SiteFooter />

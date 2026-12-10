@@ -40,6 +40,8 @@ type CheckoutFormProps = {
   settings: StorefrontSettings;
   todayDate: string;
   preorderDates: PreorderDateOption[];
+  /** Free delivery when the cart subtotal reaches this amount; 0 disables it. */
+  freeDeliveryThreshold?: number;
 };
 
 const confirmationStorageKey = "golden-glaze-last-order";
@@ -48,6 +50,7 @@ export function CheckoutForm({
   settings,
   todayDate,
   preorderDates,
+  freeDeliveryThreshold = 0,
 }: CheckoutFormProps) {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
@@ -138,9 +141,12 @@ export function CheckoutForm({
       (item) => item.stockLimit !== null && item.quantity <= item.stockLimit,
     );
 
-  const deliveryFee = city
-    ? (settings.deliveryFees[city] ?? settings.deliveryFee)
-    : 0;
+  const qualifiesForFreeDelivery =
+    freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold;
+  const deliveryFee =
+    city && !qualifiesForFreeDelivery
+      ? (settings.deliveryFees[city] ?? settings.deliveryFee)
+      : 0;
   const total = subtotal + deliveryFee;
   const hasPaymentMethod =
     settings.cashOnDeliveryEnabled || settings.instapayEnabled;
@@ -419,6 +425,7 @@ export function CheckoutForm({
             hasHydrated={hasHydrated}
             subtotal={subtotal}
             deliveryFee={deliveryFee}
+            freeDelivery={Boolean(city) && qualifiesForFreeDelivery}
             city={city}
             total={total}
           />
