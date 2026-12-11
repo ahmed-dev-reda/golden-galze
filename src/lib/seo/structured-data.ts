@@ -6,6 +6,7 @@ import {
   SITE_URL,
 } from "./site";
 import type { Donut } from "@/lib/types";
+import { activePrice } from "@/lib/pricing";
 
 export function buildOrganizationJsonLd() {
   return {
@@ -85,7 +86,7 @@ export function buildItemListJsonLd({ url, name, donuts }: ItemListInput) {
         category: donut.category,
         offers: {
           "@type": "Offer",
-          price: donut.price,
+          price: activePrice(donut),
           priceCurrency: "EGP",
           availability: donut.isAvailable
             ? "https://schema.org/InStock"

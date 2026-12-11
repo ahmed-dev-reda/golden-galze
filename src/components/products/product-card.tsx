@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Check, Eye, Minus, Plus } from "lucide-react";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { activePrice, hasActiveDiscount } from "@/lib/pricing";
 import { MAX_CART_QUANTITY, useCartStore } from "@/store/cart-store";
 import { ProductDetailsModal } from "./product-details-modal";
 
@@ -33,6 +34,9 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const discounted = hasActiveDiscount(donut);
+  const price = activePrice(donut);
 
   const isToday = mode === "today";
   const todayLimit = Math.min(
@@ -75,7 +79,7 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
       {
         id: donut.id,
         name: donut.name,
-        price: donut.price,
+        price,
         image_url: donut.imageUrl,
       },
       quantity,
@@ -114,6 +118,12 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             </span>
           )}
 
+          {discounted && (
+            <span className="absolute left-2 top-2 z-10 rounded-md bg-brand px-2 py-1 text-[11px] font-bold text-white shadow-sm">
+              خصم
+            </span>
+          )}
+
           {/* Floating actions: always visible on mobile, revealed on hover/focus on desktop. */}
           <div className={actionsClass}>
             <button
@@ -136,9 +146,19 @@ export function ProductCard({ donut, index }: { donut: Donut; index: number }) {
             {donut.name}
           </h3>
 
-          <span className="text-lg font-bold text-brand">
-            {donut.price} ج.م
-          </span>
+          <div className="mt-0.5 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
+            <span className="text-lg font-bold text-brand">
+              {price} ج.م
+            </span>
+            {discounted && (
+              <span
+                className="text-sm font-semibold text-muted line-through decoration-[#9b2939] decoration-2"
+                aria-label={`السعر قبل الخصم ${donut.price} جنيه`}
+              >
+                {donut.price} ج.م
+              </span>
+            )}
+          </div>
 
           <p
             className={cn(

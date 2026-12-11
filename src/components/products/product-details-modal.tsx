@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Check, Minus, Plus, ShoppingCart, X } from "lucide-react";
 import type { Donut } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { activePrice, hasActiveDiscount } from "@/lib/pricing";
 
 const overlayClass =
   "fixed inset-0 z-[100] flex animate-[overlay-in_0.2s_ease-out] items-end justify-center bg-[#1b110d]/60 backdrop-blur-[2px] sm:items-center sm:p-4";
@@ -51,6 +52,9 @@ export function ProductDetailsModal({
   onIncrease,
   onAddToCart,
 }: ProductDetailsModalProps) {
+  const discounted = hasActiveDiscount(donut);
+  const price = activePrice(donut);
+
   useEffect(() => {
     if (!open) return;
 
@@ -104,6 +108,12 @@ export function ProductDetailsModal({
             </span>
           )}
 
+          {discounted && (
+            <span className="absolute right-3 bottom-3 rounded-md bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+              خصم
+            </span>
+          )}
+
           <button
             type="button"
             onClick={onClose}
@@ -127,9 +137,17 @@ export function ProductDetailsModal({
             {donut.name}
           </h2>
 
-          <span className="mt-1 text-base font-bold text-brand">
-            {donut.price} ج.م
-          </span>
+          <div className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
+            <span className="text-base font-bold text-brand">{price} ج.م</span>
+            {discounted && (
+              <span
+                className="text-sm font-semibold text-muted line-through decoration-[#9b2939] decoration-2"
+                aria-label={`السعر قبل الخصم ${donut.price} جنيه`}
+              >
+                {donut.price} ج.م
+              </span>
+            )}
+          </div>
 
           <p
             className={cn(

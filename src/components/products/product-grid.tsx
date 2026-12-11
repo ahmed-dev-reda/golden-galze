@@ -14,6 +14,7 @@ type DonutRow = {
   name: string;
   image_url: string | null;
   price: number;
+  discount_price?: number | string | null;
   is_available: boolean;
   category: string;
   created_at: string;
@@ -21,17 +22,29 @@ type DonutRow = {
 };
 
 const columns =
-  "id, name, image_url, price, is_available, category, created_at, today_stock";
+  "id, name, image_url, price, discount_price, is_available, category, created_at, today_stock";
 
 function mapDonuts(data: DonutRow[]): Donut[] {
   return data.map((donut) => {
     const raw = donut.today_stock;
     const parsed = raw === null || raw === undefined ? null : Number(raw);
+    const rawDiscount = donut.discount_price;
+    const discount =
+      rawDiscount === null || rawDiscount === undefined
+        ? null
+        : Number(rawDiscount);
+    const price = Number(donut.price);
+    const validDiscount =
+      discount !== null &&
+      Number.isFinite(discount) &&
+      discount > 0 &&
+      discount < price;
     return {
       id: donut.id,
       name: donut.name,
       imageUrl: donut.image_url,
-      price: Number(donut.price),
+      price,
+      discountPrice: validDiscount ? discount : null,
       isAvailable: donut.is_available,
       category: donut.category,
       createdAt: donut.created_at,
