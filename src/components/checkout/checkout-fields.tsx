@@ -1,7 +1,8 @@
 "use client";
 
-import { Controller, useFormContext } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { ADDRESS_LIMITS } from "@/lib/settings/address";
+import type { DeliveryGovernorateOption } from "@/lib/delivery-areas";
 import { cn } from "@/lib/utils";
 import type { CheckoutFormValues } from "@/lib/validations/checkout";
 
@@ -88,21 +89,75 @@ export function CheckoutPersonalFields() {
 }
 
 type CheckoutAddressFieldsProps = {
-  deliveryAreas: string[];
+  deliveryGovernorates: DeliveryGovernorateOption[];
 };
 
 /** Delivery-address fields shown in the "مكان التوصيل" section. */
 export function CheckoutAddressFields({
-  deliveryAreas,
+  deliveryGovernorates,
 }: CheckoutAddressFieldsProps) {
   const {
     control,
     register,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useFormContext<CheckoutFormValues>();
+  const selectedGovernorate = useWatch({ control, name: "governorate" });
+  const selectedAreas =
+    deliveryGovernorates.find(
+      (governorate) => governorate.name === selectedGovernorate,
+    )?.areas ??
+    deliveryGovernorates[0]?.areas ??
+    [];
 
   return (
     <>
+      <label className={labelWithFieldClass} htmlFor="governorate">
+        المحافظة
+        <Controller
+          control={control}
+          name="governorate"
+          render={({ field }) => (
+            <select
+              {...field}
+              className={fieldClass}
+              id="governorate"
+              disabled={deliveryGovernorates.length === 0}
+              aria-invalid={Boolean(errors.governorate)}
+              aria-describedby={
+                errors.governorate ? "governorate-error" : undefined
+              }
+              onChange={(event) => {
+                field.onChange(event);
+                const nextGovernorate = deliveryGovernorates.find(
+                  (governorate) => governorate.name === event.target.value,
+                );
+                setValue("city", nextGovernorate?.areas[0]?.key ?? "", {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+                clearErrors("city");
+              }}
+            >
+              {deliveryGovernorates.length === 0 ? (
+                <option value="">لا توجد محافظات متاحة</option>
+              ) : (
+                deliveryGovernorates.map((governorate) => (
+                  <option key={governorate.name} value={governorate.name}>
+                    {governorate.name}
+                  </option>
+                ))
+              )}
+            </select>
+          )}
+        />
+        {errors.governorate && (
+          <span id="governorate-error" className={fieldErrorClass} role="alert">
+            {errors.governorate.message}
+          </span>
+        )}
+      </label>
       <label className={labelWithFieldClass} htmlFor="city">
         المنطقة
         <Controller
@@ -113,16 +168,16 @@ export function CheckoutAddressFields({
               {...field}
               className={fieldClass}
               id="city"
-              disabled={deliveryAreas.length === 0}
+              disabled={selectedAreas.length === 0}
               aria-invalid={Boolean(errors.city)}
               aria-describedby={errors.city ? "city-error" : undefined}
             >
-              {deliveryAreas.length === 0 ? (
+              {selectedAreas.length === 0 ? (
                 <option value="">لا توجد مناطق متاحة</option>
               ) : (
-                deliveryAreas.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
+                selectedAreas.map((area) => (
+                  <option key={area.key} value={area.key}>
+                    {area.name}
                   </option>
                 ))
               )}
@@ -132,25 +187,6 @@ export function CheckoutAddressFields({
         {errors.city && (
           <span id="city-error" className={fieldErrorClass} role="alert">
             {errors.city.message}
-          </span>
-        )}
-      </label>
-      <label className={labelWithFieldClass} htmlFor="governorate">
-        المحافظة
-        <select
-          className={fieldClass}
-          id="governorate"
-          {...register("governorate")}
-          aria-invalid={Boolean(errors.governorate)}
-          aria-describedby={
-            errors.governorate ? "governorate-error" : undefined
-          }
-        >
-          <option value="الإسكندرية">الإسكندرية</option>
-        </select>
-        {errors.governorate && (
-          <span id="governorate-error" className={fieldErrorClass} role="alert">
-            {errors.governorate.message}
           </span>
         )}
       </label>

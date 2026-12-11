@@ -20,6 +20,7 @@ import {
   type PreorderDateOption,
 } from "@/lib/order/preorder-dates";
 import type { StorefrontSettings } from "@/lib/settings/storefront-settings";
+import { groupDeliveryAreas } from "@/lib/delivery-areas";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/reveal";
 import {
@@ -65,6 +66,11 @@ export function CheckoutForm({
   // A ref protects against a double submit before React re-renders the button.
   const submitLockRef = useRef(false);
 
+  const deliveryGovernorates = useMemo(
+    () => groupDeliveryAreas(settings.deliveryAreas),
+    [settings.deliveryAreas],
+  );
+
   const validationSchema = useMemo(
     () =>
       createCheckoutSchema({
@@ -93,8 +99,8 @@ export function CheckoutForm({
       name: "",
       phone: "",
       alternatePhone: "",
-      city: settings.deliveryAreas[0] ?? "",
-      governorate: "الإسكندرية",
+      city: deliveryGovernorates[0]?.areas[0]?.key ?? "",
+      governorate: deliveryGovernorates[0]?.name ?? "",
       street: "",
       buildingName: "",
       apartment: "",
@@ -337,8 +343,14 @@ export function CheckoutForm({
             }}
             noValidate
           >
-            <span className="block w-fit mx-auto mb-4 text-[15px] bg-brand rounded-2xl text-white px-3 py-1.5 text-nowrap">
-              ملحوظة: احنا حاليا مبنوصلش غير لمحافظة الاسكندرية
+            <span className="mx-auto mb-4 block w-fit max-w-full rounded-2xl bg-brand px-3 py-1.5 text-center text-[15px] text-white">
+              {deliveryGovernorates.length === 0
+                ? "مناطق التوصيل غير متاحة حاليًا"
+                : deliveryGovernorates.length === 1
+                  ? `ملحوظة: احنا حاليا مبنوصلش غير لمحافظة ${deliveryGovernorates[0].name}`
+                  : `ملحوظة: التوصيل متاح في ${deliveryGovernorates
+                      .map((governorate) => governorate.name)
+                      .join("، ")}`}
             </span>
             <input type="hidden" name="orderMode" value={mode} />
             <input type="hidden" {...register("deliveryDate")} />
@@ -353,7 +365,7 @@ export function CheckoutForm({
               <CheckoutCollapsibleCard step={2} title="مكان التوصيل">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <CheckoutAddressFields
-                    deliveryAreas={settings.deliveryAreas}
+                    deliveryGovernorates={deliveryGovernorates}
                   />
                   <CheckoutLocation />
                 </div>
